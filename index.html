@@ -1,0 +1,3699 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121417" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Taxi Control" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <title>Taxi Control Santiago</title>
+  <style>
+    /* ============================================================
+       RESET & BASE (100% AUTÓNOMO, CERO DEPENDENCIAS EXTERNAS)
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #090A0C;
+      color: #F7F8FA;
+    }
+
+    /* Paleta Taxi Santiago (Negro grafito + Amarillo taxi) */
+    .taxi-dark {
+      --tx-bg: #121417;
+      --tx-card: #1C2026;
+      --tx-sub: #252A33;
+      --tx-border: #333A46;
+      --tx-fg: #F7F8FA;
+      --tx-muted: #B6BECB;
+      --tx-yellow: #F5C400;
+      --tx-yellow-fg: #111315;
+      --tx-green: #2ED573;
+      --tx-red: #FF6B6B;
+      --tx-amber: #F59E0B;
+      --tx-input-bg: #121417;
+      --tx-yellow-text: #F5C400;
+    }
+    .taxi-light {
+      --tx-bg: #F3F4F6;
+      --tx-card: #FFFFFF;
+      --tx-sub: #E5E7EB;
+      --tx-border: #CBD2DB;
+      --tx-fg: #111315;
+      --tx-muted: #4B5563;
+      --tx-yellow: #F5C400;
+      --tx-yellow-fg: #111315;
+      --tx-green: #15803D;
+      --tx-red: #DC2626;
+      --tx-amber: #B45309;
+      --tx-input-bg: #FFFFFF;
+      --tx-yellow-text: #9A6700;
+    }
+
+    #appShell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      background-color: var(--tx-bg);
+      color: var(--tx-fg);
+      overflow: hidden;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:active { opacity: 0.85; }
+
+    input, select, textarea {
+      font-family: inherit;
+      background-color: var(--tx-input-bg);
+      color: var(--tx-fg);
+      border: 1px solid var(--tx-border);
+      font-size: 13px;
+    }
+    input::placeholder, textarea::placeholder { color: var(--tx-muted); }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--tx-yellow);
+      outline-offset: -1px;
+    }
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #F5C400;
+      cursor: pointer;
+    }
+    input[type="range"] {
+      accent-color: #F5C400;
+      background: transparent;
+      border: 0;
+      padding: 0;
+    }
+
+    /* Superficies y botones semánticos */
+    .tx-card {
+      background-color: var(--tx-card);
+      border: 1px solid var(--tx-border);
+    }
+    .tx-subcard {
+      background-color: var(--tx-sub);
+      border: 1px solid var(--tx-border);
+    }
+    .tx-btn-yellow {
+      background-color: var(--tx-yellow);
+      color: var(--tx-yellow-fg);
+      border: 1px solid transparent;
+    }
+    .tx-btn-neutral {
+      background-color: var(--tx-sub);
+      color: var(--tx-fg);
+      border: 1px solid var(--tx-border);
+    }
+    .tx-badge-ok {
+      background-color: rgba(46, 213, 115, 0.16);
+      color: var(--tx-green);
+      border: 1px solid rgba(46, 213, 115, 0.42);
+    }
+    .tx-badge-warn {
+      background-color: rgba(245, 158, 11, 0.18);
+      color: var(--tx-amber);
+      border: 1px solid rgba(245, 158, 11, 0.44);
+    }
+    .tx-badge-err {
+      background-color: rgba(255, 107, 107, 0.18);
+      color: var(--tx-red);
+      border: 1px solid rgba(255, 107, 107, 0.44);
+    }
+    .tx-badge-yellow {
+      background-color: rgba(245, 196, 0, 0.18);
+      color: var(--tx-yellow-text);
+      border: 1px solid rgba(245, 196, 0, 0.48);
+    }
+    .taxi-light .tx-badge-ok { background-color: rgba(21, 128, 61, 0.12); border-color: rgba(21, 128, 61, 0.35); }
+    .taxi-light .tx-badge-warn { background-color: rgba(180, 83, 9, 0.12); border-color: rgba(180, 83, 9, 0.35); }
+    .taxi-light .tx-badge-err { background-color: rgba(220, 38, 38, 0.12); border-color: rgba(220, 38, 38, 0.35); }
+    .taxi-light .tx-badge-yellow { background-color: rgba(245, 196, 0, 0.25); border-color: #CA8A04; }
+
+    .tx-muted { color: var(--tx-muted); }
+    .tx-green { color: var(--tx-green); }
+    .tx-red { color: var(--tx-red); }
+    .tx-warn { color: var(--tx-amber); }
+    .tx-yellow-text { color: var(--tx-yellow-text); }
+
+    /* Layout utilities */
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .inline-block { display: inline-block; }
+    .block { display: block; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .items-end { align-items: flex-end; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .justify-end { justify-content: flex-end; }
+    .min-w-0 { min-width: 0; }
+    .w-full { width: 100%; }
+    .w-32 { width: 120px; }
+    .h-2 { height: 8px; }
+    .h-2-5 { height: 10px; }
+    .h-3 { height: 12px; }
+    .h-full { height: 100%; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-y-auto { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .grid { display: grid; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-tag { grid-template-columns: minmax(0, 1fr) 54px 54px 54px; }
+    .col-span-2 { grid-column: span 2 / span 2; }
+    .col-span-3 { grid-column: span 3 / span 3; }
+
+    .gap-1 { gap: 4px; }
+    .gap-1-5 { gap: 6px; }
+    .gap-2 { gap: 8px; }
+    .gap-2-5 { gap: 10px; }
+    .gap-3 { gap: 12px; }
+
+    .space-y-1 > * + * { margin-top: 4px; }
+    .space-y-1-5 > * + * { margin-top: 6px; }
+    .space-y-2 > * + * { margin-top: 8px; }
+    .space-y-2-5 > * + * { margin-top: 10px; }
+    .space-y-3 > * + * { margin-top: 12px; }
+
+    .p-0 { padding: 0; }
+    .p-1 { padding: 4px; }
+    .p-2 { padding: 8px; }
+    .p-2-5 { padding: 10px; }
+    .p-3 { padding: 12px; }
+    .p-3-5 { padding: 14px; }
+    .p-4 { padding: 16px; }
+    .px-1 { padding-left: 4px; padding-right: 4px; }
+    .px-1-5 { padding-left: 6px; padding-right: 6px; }
+    .px-2 { padding-left: 8px; padding-right: 8px; }
+    .px-2-5 { padding-left: 10px; padding-right: 10px; }
+    .px-3 { padding-left: 12px; padding-right: 12px; }
+    .px-3-5 { padding-left: 14px; padding-right: 14px; }
+    .px-4 { padding-left: 16px; padding-right: 16px; }
+    .py-0-5 { padding-top: 2px; padding-bottom: 2px; }
+    .py-1 { padding-top: 4px; padding-bottom: 4px; }
+    .py-1-5 { padding-top: 6px; padding-bottom: 6px; }
+    .py-2 { padding-top: 8px; padding-bottom: 8px; }
+    .py-2-5 { padding-top: 10px; padding-bottom: 10px; }
+    .py-3 { padding-top: 12px; padding-bottom: 12px; }
+    .py-3-5 { padding-top: 14px; padding-bottom: 14px; }
+    .pt-0-5 { padding-top: 2px; }
+    .pt-1 { padding-top: 4px; }
+    .pt-1-5 { padding-top: 6px; }
+    .pt-2 { padding-top: 8px; }
+    .pb-1-5 { padding-bottom: 6px; }
+    .pb-3-5 { padding-bottom: 14px; }
+    .mx-3 { margin-left: 12px; margin-right: 12px; }
+    .mt-0-5 { margin-top: 2px; }
+    .mt-1 { margin-top: 4px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mb-0-5 { margin-bottom: 2px; }
+    .mb-1 { margin-bottom: 4px; }
+
+    .rounded { border-radius: 6px; }
+    .rounded-lg { border-radius: 10px; }
+    .rounded-xl { border-radius: 12px; }
+    .rounded-2xl { border-radius: 16px; }
+    .rounded-full { border-radius: 9999px; }
+
+    .border-t { border-top: 1px solid var(--tx-border); }
+    .border-b { border-bottom: 1px solid var(--tx-border); }
+    .border-x { border-left: 1px solid var(--tx-border); border-right: 1px solid var(--tx-border); }
+    .border-2 { border-width: 2px; }
+    .border-row { border-bottom: 1px solid var(--tx-border); }
+    .border-row:last-child { border-bottom: 0; }
+
+    /* Tipografía (mínimo estricto 12px) */
+    .text-xs { font-size: 12px; line-height: 1.35; }
+    .text-sm { font-size: 14px; line-height: 1.35; }
+    .text-base { font-size: 16px; line-height: 1.3; }
+    .text-lg { font-size: 18px; line-height: 1.25; }
+    .text-xl { font-size: 20px; line-height: 1.2; }
+    .text-2xl { font-size: 24px; line-height: 1.15; }
+    .text-3xl { font-size: 30px; line-height: 1.1; }
+    .text-4xl { font-size: 38px; line-height: 1.05; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .underline { text-decoration: underline; }
+    .uppercase { text-transform: uppercase; }
+    .leading-snug { line-height: 1.3; }
+    .leading-tight { line-height: 1.15; }
+
+    /* Dimensiones táctiles cómodas (>= 44px en acciones principales) */
+    .min-h-40 { min-height: 40px; }
+    .min-h-42 { min-height: 42px; }
+    .min-h-44 { min-height: 44px; }
+    .min-h-46 { min-height: 46px; }
+    .min-h-50 { min-height: 50px; }
+    .min-h-52 { min-height: 52px; }
+    .min-h-54 { min-height: 54px; }
+    .min-h-82 { min-height: 82px; }
+
+    .logo-tc {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: -0.5px;
+    }
+    .dot-gps {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .icon-sm { width: 16px; height: 16px; flex-shrink: 0; }
+    .icon-md { width: 21px; height: 21px; flex-shrink: 0; }
+
+    /* Scroll limpio */
+    .phone-scroll::-webkit-scrollbar { width: 4px; }
+    .phone-scroll::-webkit-scrollbar-thumb {
+      background-color: var(--tx-border);
+      border-radius: 9999px;
+    }
+
+    /* Barra de estado + Header + Nav */
+    .status-bar {
+      padding: 6px 14px;
+      background-color: var(--tx-card);
+      border-bottom: 1px solid var(--tx-border);
+      gap: 8px;
+    }
+    .app-header {
+      padding: 10px 14px;
+      background-color: var(--tx-card);
+      border-bottom: 1px solid var(--tx-border);
+      gap: 10px;
+    }
+    .bottom-nav {
+      background-color: var(--tx-card);
+      border-top: 1px solid var(--tx-border);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Alert bar roja fija sobre navegación inferior */
+    #bottomAlertBar button {
+      border-left: 0;
+      border-right: 0;
+      border-bottom: 0;
+      border-top: 2px solid var(--tx-red);
+      border-radius: 0;
+    }
+
+    /* Modal Overlay */
+    #modalOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background-color: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 10px;
+      padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    .modal-sheet {
+      width: 100%;
+      max-height: 94%;
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      overflow: hidden;
+      background-color: var(--tx-card);
+      border: 1px solid var(--tx-border);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Input directo transparente dentro de la caja amarilla del teclado */
+    .keypad-direct-input {
+      width: 100%;
+      border: 0 !important;
+      background: transparent !important;
+      outline: none !important;
+      padding: 0 !important;
+      text-align: right;
+      font-size: 32px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--tx-fg);
+    }
+
+    /* Shadow suave para botones protagonistas */
+    .shadow-sm { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22); }
+    .cursor-text { cursor: text; }
+  </style>
+</head>
+<body>
+  <div id="appShell" class="taxi-dark">
+
+    <!-- Barra superior: Hora, GPS real, Wake Lock, Modo Día/Noche -->
+    <div class="status-bar flex items-center justify-between text-xs shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="font-extrabold tabular-nums shrink-0" id="phoneClock">--:--</span>
+        <button id="gpsStatusBtn" onclick="toggleGpsPermission()" class="inline-flex items-center gap-1-5 tx-muted min-w-0" style="min-height: 28px;">
+          <span id="gpsTopDot" class="dot-gps" style="background-color: var(--tx-muted);"></span>
+          <span id="gpsTopText" class="font-bold truncate">Activar GPS</span>
+        </button>
+      </div>
+      <div class="flex items-center gap-1-5 shrink-0">
+        <span id="wakeLockBadge" class="hidden tx-badge-yellow px-2 py-0-5 rounded-lg text-xs font-bold">Pantalla fija</span>
+        <button onclick="toggleTaxiTheme()" id="themeToggleBtn" class="tx-btn-neutral px-2-5 py-1 rounded-lg text-xs font-bold" style="min-height: 30px;">
+          Modo Día
+        </button>
+      </div>
+    </div>
+
+    <!-- Header limpio: Taxi Control + botón grande Mi Taxi -->
+    <header class="app-header flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2-5 min-w-0">
+        <div class="logo-tc tx-btn-yellow flex items-center justify-center shrink-0">TC</div>
+        <h1 class="text-base font-extrabold truncate" id="appTitleDisplay" style="margin:0;">Taxi Control</h1>
+      </div>
+      <button onclick="openVehicleConfigModal()" aria-label="Abrir configuración de Mi Taxi" class="tx-btn-yellow px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-extrabold shrink-0 min-h-44 shadow-sm">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.78 1 1.43 1.07H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Mi Taxi</span>
+      </button>
+    </header>
+
+    <!-- Toast de confirmación interno -->
+    <div id="phoneToast" class="hidden mx-3 mt-2 px-3 py-2 rounded-xl text-xs font-bold tx-badge-ok flex items-center justify-between gap-2 shrink-0">
+      <span id="phoneToastText">Listo</span>
+      <button onclick="hideToast()" class="text-xs underline shrink-0">Cerrar</button>
+    </div>
+
+    <!-- Contenido scrollable -->
+    <main id="phoneMain" class="flex-1 overflow-y-auto phone-scroll p-3-5 space-y-3"></main>
+
+    <!-- Barra roja fija de alerta de mantenimiento sobre la navegación inferior -->
+    <div id="bottomAlertBar" class="hidden shrink-0"></div>
+
+    <!-- Navegación inferior fija: INICIO (Casita), CLIENTES, VEHÍCULO, RESUMEN -->
+    <nav class="bottom-nav grid grid-cols-4 gap-1 shrink-0">
+      <button onclick="switchTab('inicio')" id="nav-inicio" class="flex flex-col items-center justify-center py-1-5 rounded-xl text-xs font-bold gap-1 min-h-54">
+        <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span>Inicio</span>
+      </button>
+      <button onclick="switchTab('clientes')" id="nav-clientes" class="flex flex-col items-center justify-center py-1-5 rounded-xl text-xs font-bold gap-1 min-h-54">
+        <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>Clientes</span>
+      </button>
+      <button onclick="switchTab('vehiculo')" id="nav-vehiculo" class="flex flex-col items-center justify-center py-1-5 rounded-xl text-xs font-bold gap-1 min-h-54">
+        <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+        </svg>
+        <span>Vehículo</span>
+      </button>
+      <button onclick="switchTab('resumen')" id="nav-resumen" class="flex flex-col items-center justify-center py-1-5 rounded-xl text-xs font-bold gap-1 min-h-54">
+        <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span>Resumen</span>
+      </button>
+    </nav>
+
+    <!-- Modal Overlay -->
+    <div id="modalOverlay" class="hidden" onclick="onOverlayClick(event)">
+      <div class="modal-sheet">
+        <div class="px-4 py-3 border-b flex items-center justify-between gap-2 shrink-0">
+          <h2 id="modalTitle" class="text-sm font-extrabold truncate" style="margin:0;">Título</h2>
+          <button onclick="closeModal()" class="tx-btn-neutral px-3 py-1-5 rounded-xl text-xs font-bold shrink-0" style="min-height: 36px;">Cerrar</button>
+        </div>
+        <div id="modalBody" class="p-3-5 overflow-y-auto phone-scroll space-y-3 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- Input oculto para importar respaldo JSON -->
+    <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" onchange="handleImportBackupFile(this)" />
+  </div>
+
+<script>
+// ============================================================
+// 1. CONSTANTES, 5 TECNOLOGÍAS, PÓRTICOS REALES SANTIAGO
+// ============================================================
+const STORAGE_KEY = 'taxi_control_web_v4';
+
+const ENGINE_PRESETS = {
+  bencinero: {
+    id: 'bencinero',
+    label: 'Bencinero',
+    shortLabel: 'Bencinero',
+    description: 'Solo bencina (93/95/97), rendimiento en km/L y mantención tradicional.',
+    brand: 'MG',
+    model: 'MG5',
+    year: 2022,
+    displacement: '1.5L Bencina',
+    plate: 'PRTZ-44',
+    odometer: 130000,
+    gpsTotalKm: 130184,
+    fuelType: 'Bencina 93',
+    fuelPrice: 1320,
+    expectedKmPerL: 10.5,
+    actualKmPerL: 9.5,
+    kwhPrice: 195,
+    expectedKmPerKwh: 0,
+    evSharePct: 0,
+    initialValue: 10500000,
+    residualValue: 4200000,
+    usefulLifeKm: 320000,
+    bankInstallment: 0,
+    hasOil: true,
+    parts: [
+      { id: 'tires', name: 'Neumáticos (x4)', brand: 'Michelin Energy', quality: 'Alta', cost: 340000, estLifeKm: 60000, installedKm: 92000,
+        history: [
+          { brand: 'Económico', quality: 'Económica', cost: 225000, actualKm: 31000 },
+          { brand: 'Michelin Energy', quality: 'Alta', cost: 340000, actualKm: 60000 }
+        ]
+      },
+      { id: 'brakes', name: 'Pastillas de freno', brand: 'Bosch Cerámica', quality: 'Intermedia', cost: 65000, estLifeKm: 32000, installedKm: 103000,
+        history: [{ brand: 'Genérica', quality: 'Económica', cost: 38000, actualKm: 18000 }]
+      },
+      { id: 'battery12', name: 'Batería 12V', brand: 'Hankook 60Ah', quality: 'Intermedia', cost: 98000, estLifeKm: 75000, installedKm: 75000, history: [] },
+      { id: 'clutch', name: 'Kit Embrague', brand: 'Valeo', quality: 'Alta', cost: 320000, estLifeKm: 95000, installedKm: 65000, history: [] },
+      { id: 'timing', name: 'Kit Distribución / Cadena', brand: 'Original', quality: 'Alta', cost: 230000, estLifeKm: 90000, installedKm: 70000, history: [] },
+      { id: 'air_filter', name: 'Filtro de aire (cambio por medio)', brand: 'Original / Mann', quality: 'Intermedia', cost: 12000, estLifeKm: 20000, installedKm: 120000, history: [] }
+    ]
+  },
+  diesel: {
+    id: 'diesel',
+    label: 'Diésel / Petrolero',
+    shortLabel: 'Diésel',
+    description: 'Petróleo diésel, alto torque urbano, filtro de petróleo y control DPF.',
+    brand: 'Peugeot',
+    model: '301 HDi',
+    year: 2022,
+    displacement: '1.6L Diésel',
+    plate: 'RKLP-28',
+    odometer: 138400,
+    gpsTotalKm: 138510,
+    fuelType: 'Diésel',
+    fuelPrice: 1030,
+    expectedKmPerL: 17.5,
+    actualKmPerL: 16.5,
+    kwhPrice: 195,
+    expectedKmPerKwh: 0,
+    evSharePct: 0,
+    initialValue: 12400000,
+    residualValue: 5200000,
+    usefulLifeKm: 360000,
+    bankInstallment: 0,
+    hasOil: true,
+    parts: [
+      { id: 'tires', name: 'Neumáticos (x4)', brand: 'Bridgestone Ecopia', quality: 'Alta', cost: 350000, estLifeKm: 60000, installedKm: 101000,
+        history: [{ brand: 'Económico', quality: 'Económica', cost: 230000, actualKm: 33000 }]
+      },
+      { id: 'brakes', name: 'Pastillas de freno', brand: 'Ferodo', quality: 'Intermedia', cost: 68000, estLifeKm: 35000, installedKm: 112000, history: [] },
+      { id: 'diesel_filter', name: 'Filtro de petróleo', brand: 'Purflux Original', quality: 'Alta', cost: 42000, estLifeKm: 20000, installedKm: 121000, history: [] },
+      { id: 'dpf', name: 'Limpieza / Revisión DPF', brand: 'Servicio DPF', quality: 'Alta', cost: 110000, estLifeKm: 60000, installedKm: 90000, history: [] },
+      { id: 'battery12', name: 'Batería 12V (Alto arranque)', brand: 'Varta 70Ah', quality: 'Alta', cost: 135000, estLifeKm: 80000, installedKm: 78000, history: [] }
+    ]
+  },
+  hybrid: {
+    id: 'hybrid',
+    label: 'Híbrido Puro',
+    shortLabel: 'Híbrido',
+    description: 'Bencina + autorrecarga, frenos durables y control de batería híbrida.',
+    brand: 'Toyota',
+    model: 'Corolla Híbrido',
+    year: 2023,
+    displacement: '1.8L Híbrido',
+    plate: 'SKLM-36',
+    odometer: 118420,
+    gpsTotalKm: 118505,
+    fuelType: 'Bencina 93',
+    fuelPrice: 1320,
+    expectedKmPerL: 22.5,
+    actualKmPerL: 21.8,
+    kwhPrice: 195,
+    expectedKmPerKwh: 0,
+    evSharePct: 0,
+    initialValue: 18500000,
+    residualValue: 8200000,
+    usefulLifeKm: 380000,
+    bankInstallment: 0,
+    hasOil: true,
+    parts: [
+      { id: 'tires', name: 'Neumáticos (x4)', brand: 'Michelin Primacy', quality: 'Alta', cost: 380000, estLifeKm: 62000, installedKm: 79000,
+        history: [
+          { brand: 'LingLong Económico', quality: 'Económica', cost: 258000, actualKm: 34000 },
+          { brand: 'Michelin Primacy', quality: 'Alta', cost: 380000, actualKm: 62000 }
+        ]
+      },
+      { id: 'brakes', name: 'Pastillas de freno (regen.)', brand: 'Toyota Original', quality: 'Alta', cost: 89000, estLifeKm: 75000, installedKm: 62000, history: [] },
+      { id: 'hybrid_filter', name: 'Filtro ventilación batería híbrida', brand: 'Denso Original', quality: 'Alta', cost: 28000, estLifeKm: 20000, installedKm: 100500, history: [] },
+      { id: 'battery12', name: 'Batería Auxiliar 12V', brand: 'Yuasa AGM', quality: 'Alta', cost: 125000, estLifeKm: 90000, installedKm: 52000, history: [] },
+      { id: 'hybrid_pack', name: 'Reserva Batería Híbrida', brand: 'Fondo pack híbrido', quality: 'Alta', cost: 1850000, estLifeKm: 300000, installedKm: 0, history: [] }
+    ]
+  },
+  phev: {
+    id: 'phev',
+    label: 'Híbrido Enchufable',
+    shortLabel: 'Enchufable',
+    description: 'BYD Yuan Pro DM-i: doble carga (kWh en casa + bencina en carretera).',
+    brand: 'BYD',
+    model: 'Yuan Pro DM-i GS',
+    year: 2026,
+    displacement: '1.5L + 18 kWh Blade',
+    plate: 'TGVH-78',
+    odometer: 12400,
+    gpsTotalKm: 12418,
+    fuelType: 'Bencina 93',
+    fuelPrice: 1320,
+    expectedKmPerL: 20.0,
+    actualKmPerL: 19.5,
+    kwhPrice: 195,
+    expectedKmPerKwh: 6.0,
+    evSharePct: 60,
+    initialValue: 21990000,
+    residualValue: 10500000,
+    usefulLifeKm: 380000,
+    bankInstallment: 410000,
+    hasOil: true,
+    parts: [
+      { id: 'tires', name: 'Neumáticos SUV (x4)', brand: 'Continental Eco', quality: 'Alta', cost: 430000, estLifeKm: 58000, installedKm: 0,
+        history: [
+          { brand: 'Económico', quality: 'Económica', cost: 280000, actualKm: 30000 },
+          { brand: 'Continental Eco', quality: 'Alta', cost: 430000, actualKm: 58000 }
+        ]
+      },
+      { id: 'brakes', name: 'Pastillas de freno (regen.)', brand: 'BYD Original', quality: 'Alta', cost: 94000, estLifeKm: 80000, installedKm: 0, history: [] },
+      { id: 'phev_coolant', name: 'Refrigerante sistema eléctrico', brand: 'Original PHEV', quality: 'Alta', cost: 85000, estLifeKm: 60000, installedKm: 0, history: [] },
+      { id: 'battery12', name: 'Batería Auxiliar 12V', brand: 'AGM 12V', quality: 'Alta', cost: 120000, estLifeKm: 90000, installedKm: 0, history: [] },
+      { id: 'phev_pack', name: 'Reserva Batería Blade PHEV', brand: 'Fondo pack LFP', quality: 'Alta', cost: 2400000, estLifeKm: 320000, installedKm: 0, history: [] }
+    ]
+  },
+  ev: {
+    id: 'ev',
+    label: 'Eléctrico Puro',
+    shortLabel: 'Eléctrico',
+    description: '100% eléctrico (kWh), sin bencina y sin cambios de aceite de motor.',
+    brand: 'BYD',
+    model: 'Dolphin EV',
+    year: 2025,
+    displacement: '100% Eléctrico (45 kWh)',
+    plate: 'WXYZ-90',
+    odometer: 48200,
+    gpsTotalKm: 48245,
+    fuelType: 'Solo Eléctrico',
+    fuelPrice: 0,
+    expectedKmPerL: 0,
+    actualKmPerL: 0,
+    kwhPrice: 195,
+    expectedKmPerKwh: 6.4,
+    evSharePct: 100,
+    initialValue: 23500000,
+    residualValue: 10200000,
+    usefulLifeKm: 400000,
+    bankInstallment: 0,
+    hasOil: false,
+    parts: [
+      { id: 'tires', name: 'Neumáticos EV (x4)', brand: 'Michelin e.Primacy', quality: 'Alta', cost: 440000, estLifeKm: 55000, installedKm: 18000,
+        history: [{ brand: 'Estándar EV', quality: 'Intermedia', cost: 310000, actualKm: 34000 }]
+      },
+      { id: 'brakes', name: 'Pastillas de freno (regen.)', brand: 'Original EV', quality: 'Alta', cost: 92000, estLifeKm: 100000, installedKm: 0, history: [] },
+      { id: 'cabin_filter', name: 'Filtro de cabina / aire', brand: 'HEPA Carbon', quality: 'Alta', cost: 29000, estLifeKm: 20000, installedKm: 32000, history: [] },
+      { id: 'ev_coolant', name: 'Refrigerante batería tracción', brand: 'Original EV', quality: 'Alta', cost: 95000, estLifeKm: 60000, installedKm: 0, history: [] },
+      { id: 'battery12', name: 'Batería Auxiliar 12V', brand: 'AGM 12V', quality: 'Alta', cost: 118000, estLifeKm: 90000, installedKm: 0, history: [] },
+      { id: 'ev_pack', name: 'Reserva Batería Tracción EV', brand: 'Fondo pack LFP', quality: 'Alta', cost: 3200000, estLifeKm: 380000, installedKm: 0, history: [] }
+    ]
+  }
+};
+
+// Coordenadas aproximadas de referencia de pórticos principales en Santiago (para detección GPS >= 42 km/h)
+const SANTIAGO_GANTRIES = [
+  { id: 'cn_losaldes', rateId: 'cn', highway: 'Costanera Norte', name: 'Puente Lo Saldes', lat: -33.4139, lon: -70.6062 },
+  { id: 'cn_tabancura', rateId: 'cn', highway: 'Costanera Norte', name: 'Tabancura / Estoril', lat: -33.3822, lon: -70.5335 },
+  { id: 'cn_carrascal', rateId: 'cn', highway: 'Costanera Norte', name: 'Carrascal / Petersen', lat: -33.4178, lon: -70.7136 },
+  { id: 'cn_pud', rateId: 'cn', highway: 'Costanera Norte', name: 'Enlace AMB / Pudahuel', lat: -33.4071, lon: -70.7812 },
+  { id: 'ac_cvald', rateId: 'ac', highway: 'Autopista Central', name: 'Carlos Valdovinos', lat: -33.4797, lon: -70.6606 },
+  { id: 'ac_alameda', rateId: 'ac', highway: 'Autopista Central', name: 'Alameda / Toesca', lat: -33.4494, lon: -70.6607 },
+  { id: 'vn_pajaritos', rateId: 'vn', highway: 'Vespucio Norte', name: 'Ruta 68 / Pudahuel', lat: -33.4375, lon: -70.7669 },
+  { id: 'vn_piramide', rateId: 'vn', highway: 'Vespucio Norte', name: 'Ciudad Empresarial', lat: -33.3867, lon: -70.6197 },
+  { id: 'vs_florida', rateId: 'vs', highway: 'Vespucio Sur', name: 'Vicuña Mackenna', lat: -33.5162, lon: -70.6041 },
+  { id: 'avo_gales', rateId: 'avo', highway: 'AVO I (Oriente)', name: 'Príncipe de Gales', lat: -33.4437, lon: -70.5679 },
+  { id: 'nor_km5', rateId: 'nor', highway: 'Autopista Nororiente', name: 'Troncal Nororiente', lat: -33.3372, lon: -70.5664 },
+  { id: 'tsc_tunel', rateId: 'tsc', highway: 'Túnel San Cristóbal', name: 'Acceso El Salto / Prov.', lat: -33.4063, lon: -70.6177 }
+];
+
+const DEST_PRESETS = {
+  aeropuerto:  { label: 'Aeropuerto AMB', km: 28, hMin: 32, sMin: 58, tag: { tbfp: 3600, tbp: 6400, ts: 7900 } },
+  centro:      { label: 'Centro / Alameda', km: 11, hMin: 19, sMin: 31, tag: { tbfp: 1150, tbp: 2100, ts: 3100 } },
+  lascondes:   { label: 'Las Condes', km: 14, hMin: 20, sMin: 34, tag: { tbfp: 1350, tbp: 2450, ts: 3600 } },
+  providencia: { label: 'Providencia', km: 9, hMin: 14, sMin: 22, tag: { tbfp: 950, tbp: 1750, ts: 2550 } }
+};
+
+const REVISION_TECNICA_CALENDAR = {
+  '1': 'Enero y Julio', '2': 'Enero y Julio',
+  '3': 'Febrero y Agosto', '4': 'Febrero y Agosto',
+  '5': 'Marzo y Septiembre', '6': 'Marzo y Septiembre',
+  '7': 'Abril y Octubre', '8': 'Abril y Octubre',
+  '9': 'Mayo y Noviembre', '0': 'Mayo y Noviembre'
+};
+
+function createDemoState() {
+  return {
+    theme: 'dark',
+    activeTab: 'inicio',
+    showActivities: false,
+    devSimMode: false, // Oculto por defecto en el auto; se activa en Mi Taxi para probar en casa
+    summaryPeriod: 'mes',
+    clientFilter: 'todos',
+    engineId: 'bencinero',
+    appName: 'Taxi Control',
+    marginPct: 45,
+    dailyAvgKm: 185,
+    monthlyKmBase: 3500,
+    vehicle: { ...ENGINE_PRESETS.bencinero },
+    baseAddress: 'Ñuñoa (Base / Casa)',
+    emptyPct: 22,
+    shift: {
+      active: false,
+      isRolling: false,
+      totalSeconds: 13450,
+      rollingSeconds: 9840,
+      km: 128.4,
+      gantryIdx: 0
+    },
+    oil: {
+      intervalKm: 10000,
+      lastKm: 130000,
+      lastBrand: 'Total Quartz 5W-30 + Filtro',
+      lastCost: 56000,
+      lastDate: 'Hoy'
+    },
+    parts: JSON.parse(JSON.stringify(ENGINE_PRESETS.bencinero.parts)),
+    spareStock: [
+      { id: 's1', name: 'Filtro de aire', note: 'Para próximo cambio (cambio por medio)', cost: 12000, date: 'Hoy' }
+    ],
+    expandedPartHistory: {},
+    configSections: { docs: false, finance: false, mtt: false, tag: false, data: false },
+    clients: [
+      { id: 'c1', name: 'Sra. Carolina M.', phone: '+56 9 8421 3310', route: 'Las Condes ↔ Aeropuerto AMB', refFare: 32000, trips: 6, paidIncome: 160000, pendingDebt: 32000, totalKm: 192 },
+      { id: 'c2', name: 'Sr. Rodrigo P.', phone: '+56 9 7190 4422', route: 'Vitacura ↔ Santiago Centro', refFare: 15500, trips: 9, paidIncome: 139500, pendingDebt: 0, totalKm: 168 },
+      { id: 'c3', name: 'Empresa Andes Ltda.', phone: '+56 9 9310 8821', route: 'Providencia ↔ Aeropuerto AMB', refFare: 30000, trips: 5, paidIncome: 90000, pendingDebt: 60000, totalKm: 155 }
+    ],
+    streetTaxi: { trips: 42, income: 485000, km: 980 },
+    activities: [
+      { id: 'a1', kind: 'trip', title: 'Sra. Carolina M. (Las Condes → Aeropuerto)', detail: 'Pagado · Transferencia · 31 km', amount: 32000, isIncome: true, time: 'Hoy 18:10', canCaletera: false },
+      { id: 'a2', kind: 'tag', title: 'TAG GPS · Costanera Norte (Puente Lo Saldes)', detail: 'Hora Punta (TBP) · Rumbo y velocidad verificados', amount: 740, isIncome: false, time: 'Hoy 17:42', canCaletera: true },
+      { id: 'a3', kind: 'fuel', title: 'Carga Bencina 93 (25 L)', detail: 'Copec Irarrázaval · 129.920 km', amount: 33000, isIncome: false, time: 'Hoy 15:20', canCaletera: false },
+      { id: 'a4', kind: 'trip', title: 'Taxímetro / Calle (Providencia → Centro)', detail: 'Pagado · Efectivo · 7,4 km', amount: 8500, isIncome: true, time: 'Hoy 13:55', canCaletera: false },
+      { id: 'a5', kind: 'minor', title: 'Gasto menor auto · Ampolletas', detail: 'Ampolleta H7 luz baja', amount: 6500, isIncome: false, time: 'Ayer', canCaletera: false }
+    ],
+    antExpenses: [
+      { id: 'ant1', category: 'Café', note: 'Café + medialuna mañana', amount: 3200, time: 'Hoy 09:15' },
+      { id: 'ant2', category: 'Comida', note: 'Colación en ruta', amount: 6500, time: 'Ayer' }
+    ],
+    fuelLogs: [
+      { id: 'fl1', category: 'Bencina 93', amount: 46200, liters: 35.0, pricePerUnit: 1320, gpsKm: 129850, isFullTank: true, unit: 'L', time: 'Hace 3 días' },
+      { id: 'fl2', category: 'Bencina 93', amount: 13200, liters: 10.0, pricePerUnit: 1320, gpsKm: 130088, isFullTank: false, unit: 'L', time: 'Hoy 15:20' }
+    ],
+    minorExpenses: [
+      { id: 'm1', category: 'Ampolletas', note: 'Ampolleta H7 luz baja', amount: 6500, date: 'Ayer' },
+      { id: 'm2', category: 'Plumillas', note: 'Par plumillas delanteras', amount: 14900, date: 'Hace 6 días' },
+      { id: 'm3', category: 'Lavado', note: 'Lavado completo + aspirado', amount: 11000, date: 'Hace 4 días' },
+      { id: 'm4', category: 'Parche', note: 'Parche vulcanizado neumático', amount: 7000, date: 'Hace 11 días' }
+    ],
+    majorRepairs: [
+      { id: 'r1', title: 'Alineación y balanceo 4 ruedas', workshop: 'Serviteca Ñuñoa', amount: 34000, km: 124500, date: 'Hace 1 mes' }
+    ],
+    documents: {
+      rt: { costPerVisit: 16000, lastPaid: '2026-08-15', nextDue: '2027-02-28', status: 'ok' },
+      permiso: { annualCost: 148000, calibrationCost: 0, nextDue: '2027-05-31', status: 'ok' },
+      soap: { annualCost: 28500, nextDue: '2027-05-31', status: 'ok' },
+      commercialIns: { enabled: false, annualCost: 265000, nextDue: '2027-05-31', status: 'ok' }
+    },
+    tagRates: [
+      { id: 'cn', name: 'Costanera Norte', tbfp: 360, tbp: 740, ts: 1380 },
+      { id: 'ac', name: 'Autopista Central', tbfp: 290, tbp: 575, ts: 980 },
+      { id: 'vn', name: 'Vespucio Norte', tbfp: 320, tbp: 640, ts: 1120 },
+      { id: 'vs', name: 'Vespucio Sur', tbfp: 310, tbp: 610, ts: 1050 },
+      { id: 'avo', name: 'AVO I (Oriente)', tbfp: 380, tbp: 534, ts: 790 },
+      { id: 'nor', name: 'Autopista Nororiente', tbfp: 1150, tbp: 1750, ts: 2300 },
+      { id: 'tsc', name: 'Túnel San Cristóbal', tbfp: 490, tbp: 840, ts: 1120 }
+    ],
+    mttTariff: {
+      baseDrop: 500,
+      stepAmount: 220,
+      stepMeters: 200,
+      stepSeconds: 60,
+      lastUpdate: 'Resolución MTT Santiago (Editable)'
+    },
+    taximeter: {
+      running: false,
+      waiting: false,
+      meters: 0,
+      waitSeconds: 0,
+      elapsedSeconds: 0,
+      fare: 0
+    },
+    keypad: {
+      mode: 'ant',
+      digits: '',
+      category: 'Café',
+      note: '',
+      qty: '',
+      isFullTank: false,
+      clientId: 'c1',
+      tripStatus: 'paid',
+      tagHighway: 'Costanera Norte'
+    },
+    quoteState: {
+      originMode: 'gps',
+      customOrigin: 'Providencia Metro Manuel Montt',
+      hasPickup: true,
+      pickupPlace: 'Las Condes (Estoril)',
+      pickupKm: 6.5,
+      pickupTag: 1100,
+      destPreset: 'aeropuerto',
+      destLabel: 'Aeropuerto AMB',
+      tripKm: 28,
+      highwayMin: 32,
+      streetMin: 58,
+      timeSlot: 'tbp',
+      routeMode: 'highway',
+      returnEmpty: false,
+      marginPct: 45,
+      clientId: 'c1'
+    }
+  };
+}
+
+let state = createDemoState();
+
+// Estado en memoria (no persistente) del GPS real y Wake Lock
+const gpsRuntime = {
+  watchId: null,
+  status: 'idle', // 'idle' | 'watching' | 'error' | 'insecure' | 'unsupported'
+  lastFix: null,  // { lat, lon, timestamp, accuracy }
+  lastSpeedKmh: 0,
+  lastAccuracy: null,
+  odoFracKm: 0,
+  gantryLastPass: {},
+  errorMsg: '',
+  wakeLock: null
+};
+
+// ============================================================
+// 2. PERSISTENCIA EN LOCALSTORAGE + RESPALDO JSON
+// ============================================================
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    // Silencioso si el almacenamiento está lleno o bloqueado
+  }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return false;
+    const base = createDemoState();
+    state = {
+      ...base,
+      ...parsed,
+      vehicle: { ...base.vehicle, ...(parsed.vehicle || {}) },
+      shift: { ...base.shift, ...(parsed.shift || {}) },
+      oil: { ...base.oil, ...(parsed.oil || {}) },
+      streetTaxi: { ...base.streetTaxi, ...(parsed.streetTaxi || {}) },
+      documents: {
+        rt: { ...base.documents.rt, ...((parsed.documents && parsed.documents.rt) || {}) },
+        permiso: { ...base.documents.permiso, ...((parsed.documents && parsed.documents.permiso) || {}) },
+        soap: { ...base.documents.soap, ...((parsed.documents && parsed.documents.soap) || {}) },
+        commercialIns: { ...base.documents.commercialIns, ...((parsed.documents && parsed.documents.commercialIns) || {}) }
+      },
+      mttTariff: { ...base.mttTariff, ...(parsed.mttTariff || {}) },
+      taximeter: { ...base.taximeter, ...(parsed.taximeter || {}) },
+      configSections: { ...base.configSections, ...(parsed.configSections || {}) },
+      quoteState: { ...base.quoteState, ...(parsed.quoteState || {}) }
+    };
+    if (!Array.isArray(state.parts)) state.parts = base.parts;
+    if (!Array.isArray(state.clients)) state.clients = [];
+    if (!Array.isArray(state.activities)) state.activities = [];
+    if (!Array.isArray(state.antExpenses)) state.antExpenses = [];
+    if (!Array.isArray(state.fuelLogs)) state.fuelLogs = [];
+    if (!Array.isArray(state.minorExpenses)) state.minorExpenses = [];
+    if (!Array.isArray(state.majorRepairs)) state.majorRepairs = [];
+    if (!Array.isArray(state.spareStock)) state.spareStock = [];
+    if (!Array.isArray(state.tagRates) || state.tagRates.length === 0) state.tagRates = base.tagRates;
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+function resetToCleanData() {
+  state.clients = [];
+  state.streetTaxi = { trips: 0, income: 0, km: 0 };
+  state.activities = [];
+  state.antExpenses = [];
+  state.fuelLogs = [];
+  state.minorExpenses = [];
+  state.majorRepairs = [];
+  state.spareStock = [];
+  state.shift = { active: false, isRolling: false, totalSeconds: 0, rollingSeconds: 0, km: 0, gantryIdx: 0 };
+  state.taximeter = { running: false, waiting: false, meters: 0, waitSeconds: 0, elapsedSeconds: 0, fare: 0 };
+  state.showActivities = false;
+  gpsRuntime.odoFracKm = 0;
+  saveState();
+  closeModal();
+  renderAll();
+  showToast('Listo para tus datos reales (vehículo y tarifas conservados)');
+}
+
+function restoreDemoData() {
+  const keepTheme = state.theme;
+  const keepSim = state.devSimMode;
+  state = createDemoState();
+  state.theme = keepTheme;
+  state.devSimMode = keepSim;
+  gpsRuntime.odoFracKm = 0;
+  saveState();
+  closeModal();
+  renderAll();
+  showToast('Datos de ejemplo restaurados');
+}
+
+function exportBackupJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'taxi_control_respaldo.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Respaldo JSON descargado');
+}
+
+function triggerImportBackup() {
+  const inp = document.getElementById('importBackupInput');
+  if (inp) {
+    inp.value = '';
+    inp.click();
+  }
+}
+
+function handleImportBackupFile(inputEl) {
+  const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const parsed = JSON.parse(String(ev.target.result || '{}'));
+      if (!parsed || typeof parsed !== 'object' || !parsed.vehicle) {
+        showToast('Archivo JSON inválido');
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      loadState();
+      applyThemeClass();
+      closeModal();
+      renderAll();
+      showToast('Respaldo importado con éxito');
+    } catch (err) {
+      showToast('No se pudo leer el respaldo');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ============================================================
+// 3. GPS REAL (HTML5 GEOLOCATION) + DETECCIÓN DE PÓRTICOS TAG + WAKE LOCK
+// ============================================================
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getCurrentTagSlot(dateObj) {
+  const d = dateObj || new Date();
+  const day = d.getDay(); // 0 = domingo, 6 = sábado
+  const h = d.getHours() + d.getMinutes() / 60;
+  if (day >= 1 && day <= 5) {
+    if ((h >= 7.5 && h < 9.0) || (h >= 18.0 && h < 20.5)) return { key: 'ts', label: 'Saturación (TS)' };
+    if ((h >= 6.5 && h < 10.5) || (h >= 17.0 && h < 21.5)) return { key: 'tbp', label: 'Hora Punta (TBP)' };
+  }
+  return { key: 'tbfp', label: 'Fuera de Punta (TBFP)' };
+}
+
+function checkNearbyGantries(lat, lon, speedKmh, nowMs) {
+  if (speedKmh < 42) return;
+  for (let i = 0; i < SANTIAGO_GANTRIES.length; i++) {
+    const g = SANTIAGO_GANTRIES[i];
+    const lastTs = gpsRuntime.gantryLastPass[g.id] || 0;
+    if (nowMs - lastTs < 600000) continue; // enfriamiento de 10 minutos por pórtico
+    const dist = haversineMeters(lat, lon, g.lat, g.lon);
+    if (dist <= 160) {
+      gpsRuntime.gantryLastPass[g.id] = nowMs;
+      const rateObj = state.tagRates.find(t => t.id === g.rateId);
+      const slot = getCurrentTagSlot(new Date(nowMs));
+      const amount = rateObj ? (Number(rateObj[slot.key]) || rateObj.tbp || 500) : 500;
+      state.activities.unshift({
+        id: 'tag_' + nowMs,
+        kind: 'tag',
+        title: `TAG GPS · ${g.highway} (${g.name})`,
+        detail: `${slot.label} · ${Math.round(speedKmh)} km/h`,
+        amount,
+        isIncome: false,
+        time: 'Hoy ' + formatClock(new Date(nowMs)),
+        canCaletera: true
+      });
+      saveState();
+      renderAll();
+      showToast(`Pórtico detectado: ${g.highway} (${clp(amount)})`);
+      break;
+    }
+  }
+}
+
+function onGpsPosition(pos) {
+  if (!pos || !pos.coords) return;
+  const lat = Number(pos.coords.latitude);
+  const lon = Number(pos.coords.longitude);
+  const accuracy = Number(pos.coords.accuracy);
+  const ts = Number(pos.timestamp) || Date.now();
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+  if (Number.isFinite(accuracy) && accuracy > 55) {
+    gpsRuntime.lastAccuracy = Math.round(accuracy);
+    renderHeader();
+    return;
+  }
+
+  let speedKmh = (typeof pos.coords.speed === 'number' && Number.isFinite(pos.coords.speed) && pos.coords.speed >= 0)
+    ? pos.coords.speed * 3.6
+    : null;
+
+  let deltaM = 0;
+  if (gpsRuntime.lastFix) {
+    const dtSec = (ts - gpsRuntime.lastFix.timestamp) / 1000;
+    const rawDist = haversineMeters(gpsRuntime.lastFix.lat, gpsRuntime.lastFix.lon, lat, lon);
+    if (dtSec > 0.2) {
+      const calcMs = rawDist / dtSec;
+      if (calcMs <= 50) { // filtra saltos imposibles > 180 km/h
+        if (speedKmh === null) speedKmh = calcMs * 3.6;
+        // suprime deriva de GPS estacionario (< 4 m cuando la velocidad <= 3 km/h)
+        if (!(rawDist < 4 && speedKmh <= 3)) {
+          deltaM = rawDist;
+        }
+      } else {
+        // salto imposible, reinicia referencia sin sumar distancia
+        gpsRuntime.lastFix = { lat, lon, timestamp: ts, accuracy };
+        return;
+      }
+    }
+  }
+
+  if (speedKmh === null) speedKmh = 0;
+  gpsRuntime.status = 'watching';
+  gpsRuntime.errorMsg = '';
+  gpsRuntime.lastAccuracy = Number.isFinite(accuracy) ? Math.round(accuracy) : null;
+  gpsRuntime.lastSpeedKmh = speedKmh;
+  gpsRuntime.lastFix = { lat, lon, timestamp: ts, accuracy };
+
+  // Actualización automática de estado (Circulando > 3 km/h vs. En espera/taco <= 3 km/h)
+  const rollingNow = speedKmh > 3;
+  if (state.shift.active) {
+    state.shift.isRolling = rollingNow;
+  }
+  if (state.taximeter.running) {
+    state.taximeter.waiting = !rollingNow;
+  }
+
+  if (deltaM > 0) {
+    const deltaKm = deltaM / 1000;
+    if (state.shift.active || state.taximeter.running) {
+      state.shift.km += deltaKm;
+      gpsRuntime.odoFracKm += deltaKm;
+      const wholeKm = Math.floor(gpsRuntime.odoFracKm);
+      if (wholeKm >= 1) {
+        state.vehicle.gpsTotalKm += wholeKm;
+        state.vehicle.odometer += wholeKm;
+        gpsRuntime.odoFracKm -= wholeKm;
+      }
+    }
+    if (state.taximeter.running) {
+      state.taximeter.meters += deltaM;
+    }
+  }
+
+  if (state.shift.active) {
+    checkNearbyGantries(lat, lon, speedKmh, ts);
+  }
+
+  renderHeader();
+  updateLiveDomCounters();
+}
+
+function onGpsError(err) {
+  gpsRuntime.status = 'error';
+  if (err && err.code === 1) gpsRuntime.errorMsg = 'Permiso GPS denegado';
+  else if (err && err.code === 2) gpsRuntime.errorMsg = 'Sin señal GPS';
+  else gpsRuntime.errorMsg = 'Esperando señal GPS';
+  renderHeader();
+}
+
+function startRealGps() {
+  if (typeof window !== 'undefined' && window.isSecureContext === false) {
+    gpsRuntime.status = 'insecure';
+    gpsRuntime.errorMsg = 'GPS requiere HTTPS';
+    renderHeader();
+    return false;
+  }
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    gpsRuntime.status = 'unsupported';
+    gpsRuntime.errorMsg = 'Sin soporte GPS';
+    renderHeader();
+    return false;
+  }
+  if (gpsRuntime.watchId !== null) return true;
+  gpsRuntime.status = 'watching';
+  gpsRuntime.errorMsg = '';
+  try {
+    gpsRuntime.watchId = navigator.geolocation.watchPosition(
+      onGpsPosition,
+      onGpsError,
+      { enableHighAccuracy: true, maximumAge: 1500, timeout: 15000 }
+    );
+  } catch (err) {
+    gpsRuntime.status = 'error';
+    gpsRuntime.errorMsg = 'Error GPS';
+  }
+  renderHeader();
+  return true;
+}
+
+function stopRealGps() {
+  if (gpsRuntime.watchId !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
+    navigator.geolocation.clearWatch(gpsRuntime.watchId);
+  }
+  gpsRuntime.watchId = null;
+  gpsRuntime.lastFix = null;
+  gpsRuntime.lastSpeedKmh = 0;
+  if (gpsRuntime.status === 'watching') gpsRuntime.status = 'idle';
+  renderHeader();
+}
+
+function toggleGpsPermission() {
+  if (gpsRuntime.status === 'insecure') {
+    showToast('Chrome exige abrir por HTTPS para activar GPS real');
+    return;
+  }
+  if (gpsRuntime.watchId !== null) {
+    if (state.shift.active || state.taximeter.running) {
+      showToast('GPS activo para el turno / taxímetro');
+      return;
+    }
+    stopRealGps();
+    showToast('GPS en pausa');
+  } else {
+    if (startRealGps()) showToast('Buscando señal GPS real...');
+  }
+}
+
+async function requestWakeLock() {
+  try {
+    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
+    if (gpsRuntime.wakeLock) return;
+    gpsRuntime.wakeLock = await navigator.wakeLock.request('screen');
+    gpsRuntime.wakeLock.addEventListener('release', () => {
+      gpsRuntime.wakeLock = null;
+      renderWakeLockBadge();
+    });
+    renderWakeLockBadge();
+  } catch (err) {
+    gpsRuntime.wakeLock = null;
+    renderWakeLockBadge();
+  }
+}
+
+async function releaseWakeLock() {
+  try {
+    if (gpsRuntime.wakeLock) {
+      await gpsRuntime.wakeLock.release();
+      gpsRuntime.wakeLock = null;
+    }
+  } catch (err) {
+    gpsRuntime.wakeLock = null;
+  }
+  renderWakeLockBadge();
+}
+
+function renderWakeLockBadge() {
+  const el = document.getElementById('wakeLockBadge');
+  if (!el) return;
+  el.classList.toggle('hidden', !gpsRuntime.wakeLock);
+}
+
+// ============================================================
+// 4. UTILIDADES Y CÁLCULOS FINANCIEROS
+// ============================================================
+function clp(n) {
+  const val = Math.round(Number(n) || 0);
+  const sign = val < 0 ? '-' : '';
+  return sign + '$' + Math.abs(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function fmtDuration(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h + 'h ' + String(m).padStart(2, '0') + 'm';
+}
+
+function fmtStopwatch(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+}
+
+function formatClock(d) {
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function getRevisionMonths(plate) {
+  const match = (plate || '').match(/\d(?=\D*$)/);
+  const digit = match ? match[0] : '4';
+  return { digit, months: REVISION_TECNICA_CALENDAR[digit] || 'Febrero y Agosto' };
+}
+
+function getLegalYearsLeft(year) {
+  const y = Number(year) || 2022;
+  const maxYear = y + 12;
+  return { maxYear, left: Math.max(0, maxYear - 2026) };
+}
+
+function getEnergyCostPerKm() {
+  const v = state.vehicle;
+  if (state.engineId === 'ev') {
+    return v.expectedKmPerKwh > 0 ? v.kwhPrice / v.expectedKmPerKwh : 31;
+  }
+  if (state.engineId === 'phev') {
+    const elecKm = v.expectedKmPerKwh > 0 ? v.kwhPrice / v.expectedKmPerKwh : 32;
+    const fuelKm = v.expectedKmPerL > 0 ? v.fuelPrice / v.expectedKmPerL : 68;
+    const evRatio = Math.min(100, Math.max(0, Number(v.evSharePct) || 60)) / 100;
+    return elecKm * evRatio + fuelKm * (1 - evRatio);
+  }
+  const kmL = v.actualKmPerL > 0 ? v.actualKmPerL : v.expectedKmPerL;
+  return kmL > 0 ? v.fuelPrice / kmL : 120;
+}
+
+function getWearBreakdown() {
+  const oilPerKm = (state.vehicle.hasOil && state.oil.intervalKm > 0) ? (state.oil.lastCost / state.oil.intervalKm) : 0;
+  let partsPerKm = 0;
+  state.parts.forEach(p => {
+    if (p.estLifeKm > 0) partsPerKm += p.cost / p.estLifeKm;
+  });
+  return { oilPerKm, partsPerKm, totalWearPerKm: oilPerKm + partsPerKm };
+}
+
+function getDepreciationPerKm() {
+  const v = state.vehicle;
+  const diff = Math.max(0, (Number(v.initialValue) || 0) - (Number(v.residualValue) || 0));
+  const life = Math.max(50000, Number(v.usefulLifeKm) || 350000);
+  return diff / life;
+}
+
+function getMinorAndFixedPerKm() {
+  const minorMonthly = state.minorExpenses.reduce((acc, x) => acc + x.amount, 0);
+  const d = state.documents;
+  const papersAnnual =
+    (Number(d.rt.costPerVisit) || 0) * 2 +
+    (Number(d.permiso.annualCost) || 0) +
+    (Number(d.permiso.calibrationCost) || 0) +
+    (Number(d.soap.annualCost) || 0) +
+    (d.commercialIns.enabled ? (Number(d.commercialIns.annualCost) || 0) : 0);
+  const kmMes = Math.max(500, state.monthlyKmBase);
+  return {
+    minorPerKm: minorMonthly / kmMes,
+    papersPerKm: (papersAnnual / 12) / kmMes,
+    minorMonthly,
+    papersMonthly: papersAnnual / 12
+  };
+}
+
+function getTagAvgPerKm() {
+  const todayTag = state.activities.filter(a => a.kind === 'tag').reduce((s, a) => s + a.amount, 0);
+  return (68000 + todayTag) / Math.max(500, state.monthlyKmBase);
+}
+
+function getFullCostModel() {
+  const energyPerKm = getEnergyCostPerKm();
+  const wear = getWearBreakdown();
+  const deprPerKm = getDepreciationPerKm();
+  const minorFixed = getMinorAndFixedPerKm();
+  const tagPerKm = getTagAvgPerKm();
+  const realCostPerKm = energyPerKm + tagPerKm + wear.totalWearPerKm + deprPerKm + minorFixed.minorPerKm + minorFixed.papersPerKm;
+  const emptyShare = Math.min(0.65, Math.max(0, (Number(state.emptyPct) || 0) / 100));
+  const breakEvenPerKm = realCostPerKm / (1 - emptyShare);
+  const profitablePerKm = breakEvenPerKm * (1 + (Number(state.marginPct) || 45) / 100);
+  const dailyReserve = (wear.totalWearPerKm + deprPerKm + minorFixed.papersPerKm) * state.dailyAvgKm;
+
+  return {
+    energyPerKm, tagPerKm, wearPerKm: wear.totalWearPerKm, oilPerKm: wear.oilPerKm,
+    partsPerKm: wear.partsPerKm, deprPerKm, minorPerKm: minorFixed.minorPerKm,
+    papersPerKm: minorFixed.papersPerKm, realCostPerKm, breakEvenPerKm, profitablePerKm, dailyReserve
+  };
+}
+
+function getPartStatus(part) {
+  const used = Math.max(0, state.vehicle.odometer - part.installedKm);
+  const remaining = part.estLifeKm - used;
+  const pctUsed = Math.min(100, Math.round((used / Math.max(1, part.estLifeKm)) * 100));
+  let status = 'ok', label = 'Al día', badgeClass = 'tx-badge-ok';
+  if (remaining <= 0 || pctUsed >= 95) {
+    status = 'red'; label = 'Toca cambiar'; badgeClass = 'tx-badge-err';
+  } else if (remaining <= part.estLifeKm * 0.18 || pctUsed >= 82) {
+    status = 'warn'; label = 'Pronto'; badgeClass = 'tx-badge-warn';
+  }
+  return { used, remaining, pctUsed, status, label, badgeClass };
+}
+
+function getOilStatus() {
+  const used = Math.max(0, state.vehicle.odometer - state.oil.lastKm);
+  const remaining = state.oil.intervalKm - used;
+  const pct = Math.min(100, Math.round((used / Math.max(1, state.oil.intervalKm)) * 100));
+  let label = 'Al día', badgeClass = 'tx-badge-ok';
+  if (remaining <= 0) { label = '¡Vencido!'; badgeClass = 'tx-badge-err'; }
+  else if (remaining <= 800) { label = 'Cambiar pronto'; badgeClass = 'tx-badge-warn'; }
+  return { used, remaining, pct, label, badgeClass };
+}
+
+function getFuelStats() {
+  const fuelOnly = state.fuelLogs.filter(f => (f.unit || 'L') === 'L');
+  const fullFills = fuelOnly.filter(f => f.isFullTank).sort((a, b) => b.gpsKm - a.gpsKm);
+  let measuredKmL = state.vehicle.actualKmPerL || state.vehicle.expectedKmPerL || 0;
+  let sampleLabel = 'Referencia inicial de vehículo';
+
+  if (fullFills.length >= 2) {
+    const newest = fullFills[0];
+    const prev = fullFills[1];
+    const dist = newest.gpsKm - prev.gpsKm;
+    const partialsLiters = fuelOnly
+      .filter(f => !f.isFullTank && f.gpsKm > prev.gpsKm && f.gpsKm < newest.gpsKm)
+      .reduce((s, f) => s + f.liters, 0);
+    const totalL = newest.liters + partialsLiters;
+    if (dist > 5 && totalL > 0) {
+      measuredKmL = dist / totalL;
+      sampleLabel = `Medido en ${dist.toLocaleString('es-CL')} km GPS (${totalL.toFixed(1)} L)`;
+    }
+  } else if (fullFills.length === 1) {
+    const lastFull = fullFills[0];
+    const distSinceFull = state.vehicle.gpsTotalKm - lastFull.gpsKm;
+    const partialsSince = fuelOnly
+      .filter(f => !f.isFullTank && f.gpsKm > lastFull.gpsKm)
+      .reduce((s, f) => s + f.liters, 0);
+    sampleLabel = `Último tanque lleno hace ${Math.max(0, distSinceFull).toLocaleString('es-CL')} km GPS${partialsSince > 0 ? ' (+' + partialsSince.toFixed(1) + ' L parciales)' : ''}`;
+  }
+
+  const lPer100 = measuredKmL > 0 ? (100 / measuredKmL) : 0;
+  const kmPerKwh = state.vehicle.expectedKmPerKwh || 0;
+  const kwhPer100 = kmPerKwh > 0 ? (100 / kmPerKwh) : 0;
+  return { measuredKmL, lPer100, kmPerKwh, kwhPer100, sampleLabel, lastFull: fullFills[0] || null };
+}
+
+function showToast(msg) {
+  const el = document.getElementById('phoneToast');
+  document.getElementById('phoneToastText').textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+}
+function hideToast() { document.getElementById('phoneToast').classList.add('hidden'); }
+
+// ============================================================
+// 5. TEMA, MOTOR, HEADER Y RENDERIZADO PRINCIPAL
+// ============================================================
+function applyThemeClass() {
+  const shell = document.getElementById('appShell');
+  shell.classList.toggle('taxi-dark', state.theme === 'dark');
+  shell.classList.toggle('taxi-light', state.theme === 'light');
+  document.getElementById('themeToggleBtn').textContent = state.theme === 'dark' ? 'Modo Día' : 'Modo Noche';
+}
+
+function toggleTaxiTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  applyThemeClass();
+  saveState();
+}
+
+function selectEngine(engineId, resetSpecs = true) {
+  const preset = ENGINE_PRESETS[engineId];
+  if (!preset) return;
+  state.engineId = engineId;
+  if (resetSpecs) {
+    state.vehicle = { ...preset };
+    state.parts = JSON.parse(JSON.stringify(preset.parts));
+    state.oil.lastKm = engineId === 'bencinero' ? preset.odometer : Math.max(0, preset.odometer - 8800);
+    if (engineId === 'ev') {
+      state.fuelLogs = [
+        { id: 'fl1', category: 'Carga en casa', amount: 7800, liters: 40.0, pricePerUnit: preset.kwhPrice, gpsKm: preset.gpsTotalKm - 260, isFullTank: true, unit: 'kWh', time: 'Hace 2 días' },
+        { id: 'fl2', category: 'Electrolinera', amount: 4875, liters: 25.0, pricePerUnit: preset.kwhPrice, gpsKm: preset.gpsTotalKm - 80, isFullTank: false, unit: 'kWh', time: 'Hoy 14:10' }
+      ];
+    } else {
+      const kml = preset.actualKmPerL || preset.expectedKmPerL || 12;
+      const litFull = 34;
+      const dist = Math.round(litFull * kml);
+      state.fuelLogs = [
+        { id: 'fl1', category: preset.fuelType, amount: Math.round(litFull * preset.fuelPrice), liters: litFull, pricePerUnit: preset.fuelPrice, gpsKm: Math.max(0, preset.gpsTotalKm - dist), isFullTank: true, unit: 'L', time: 'Hace 3 días' },
+        { id: 'fl2', category: preset.fuelType, amount: 15000, liters: Math.round((15000 / Math.max(1, preset.fuelPrice)) * 10) / 10, pricePerUnit: preset.fuelPrice, gpsKm: Math.max(0, preset.gpsTotalKm - 95), isFullTank: false, unit: 'L', time: 'Hoy 15:20' }
+      ];
+    }
+  }
+  saveState();
+  renderAll();
+  showToast('Adaptado a ' + preset.label + ' (' + preset.brand + ' ' + preset.model + ')');
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  saveState();
+  renderPhone();
+}
+
+function renderAll() {
+  applyThemeClass();
+  renderHeader();
+  renderWakeLockBadge();
+  renderPhone();
+}
+
+function renderHeader() {
+  document.getElementById('appTitleDisplay').textContent = state.appName;
+  const clk = document.getElementById('phoneClock');
+  if (clk) clk.textContent = formatClock(new Date());
+
+  const dot = document.getElementById('gpsTopDot');
+  const txt = document.getElementById('gpsTopText');
+  if (!dot || !txt) return;
+
+  if (gpsRuntime.status === 'insecure') {
+    dot.style.backgroundColor = 'var(--tx-amber)';
+    txt.textContent = 'GPS requiere HTTPS';
+  } else if (gpsRuntime.status === 'unsupported') {
+    dot.style.backgroundColor = 'var(--tx-red)';
+    txt.textContent = 'Sin GPS';
+  } else if (gpsRuntime.status === 'error') {
+    dot.style.backgroundColor = 'var(--tx-amber)';
+    txt.textContent = gpsRuntime.errorMsg || 'Sin señal GPS';
+  } else if (gpsRuntime.status === 'watching') {
+    dot.style.backgroundColor = 'var(--tx-green)';
+    const accStr = gpsRuntime.lastAccuracy !== null ? `±${gpsRuntime.lastAccuracy}m` : 'ok';
+    const spdStr = Math.round(gpsRuntime.lastSpeedKmh || 0);
+    txt.textContent = `GPS ${accStr} · ${spdStr} km/h`;
+  } else {
+    dot.style.backgroundColor = 'var(--tx-muted)';
+    txt.textContent = 'Activar GPS';
+  }
+}
+
+function renderBottomAlertBar() {
+  const bar = document.getElementById('bottomAlertBar');
+  if (!bar) return;
+  const oil = getOilStatus();
+  const alertParts = state.parts.map(p => ({ p, st: getPartStatus(p) })).filter(x => x.st.status !== 'ok');
+  const msgs = [];
+  if (state.vehicle.hasOil && oil.remaining <= 800) {
+    msgs.push(oil.remaining <= 0 ? 'Aceite vencido' : `Aceite: faltan ${oil.remaining.toLocaleString('es-CL')} km`);
+  }
+  if (alertParts.length > 0) {
+    msgs.push(`${alertParts[0].p.name}: ${alertParts[0].st.label}`);
+  }
+  if (msgs.length === 0) {
+    bar.classList.add('hidden');
+    bar.innerHTML = '';
+    return;
+  }
+  bar.classList.remove('hidden');
+  bar.innerHTML = `
+    <button onclick="switchTab('vehiculo')" class="w-full px-4 py-2-5 text-left flex items-center justify-between gap-2 tx-badge-err">
+      <div class="text-xs font-extrabold truncate">⚠ ${msgs.join(' · ')}</div>
+      <span class="text-xs font-extrabold underline shrink-0">Revisar</span>
+    </button>
+  `;
+}
+
+function renderPhone() {
+  ['inicio', 'clientes', 'vehiculo', 'resumen'].forEach(t => {
+    const btn = document.getElementById('nav-' + t);
+    if (!btn) return;
+    if (t === state.activeTab) {
+      btn.className = 'flex flex-col items-center justify-center py-1-5 rounded-xl text-xs font-extrabold gap-1 min-h-54 tx-btn-yellow shadow-sm';
+    } else {
+      btn.className = 'flex flex-col items-center justify-center py-1-5 rounded-xl text-xs font-semibold gap-1 min-h-54 tx-muted';
+    }
+  });
+
+  const main = document.getElementById('phoneMain');
+  if (state.activeTab === 'inicio') main.innerHTML = renderInicioTab();
+  else if (state.activeTab === 'clientes') main.innerHTML = renderClientesTab();
+  else if (state.activeTab === 'vehiculo') main.innerHTML = renderVehiculoTab();
+  else if (state.activeTab === 'resumen') main.innerHTML = renderResumenTab();
+
+  renderBottomAlertBar();
+}
+
+function updateLiveDomCounters() {
+  const totalEl = document.getElementById('shiftTotalTimer');
+  const rollEl = document.getElementById('shiftRollingTimer');
+  const stopEl = document.getElementById('shiftStoppedTimer');
+  if (totalEl && rollEl && stopEl) {
+    totalEl.textContent = fmtDuration(state.shift.totalSeconds);
+    rollEl.textContent = fmtDuration(state.shift.rollingSeconds);
+    stopEl.textContent = fmtDuration(Math.max(0, state.shift.totalSeconds - state.shift.rollingSeconds));
+  }
+  const shiftKmEl = document.getElementById('inicioShiftKm');
+  if (shiftKmEl) shiftKmEl.textContent = state.shift.km.toFixed(1) + ' km';
+  const gpsTotEl = document.getElementById('inicioGpsTotal');
+  if (gpsTotEl) gpsTotEl.textContent = (state.vehicle.gpsTotalKm + gpsRuntime.odoFracKm).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' km';
+  const heroBadge = document.getElementById('heroTaximeterBadge');
+  if (heroBadge && state.taximeter.running) {
+    heroBadge.textContent = 'En marcha · ' + clp(computeTaximeterFare());
+  }
+}
+
+// ============================================================
+// 6. PESTAÑA INICIO
+// ============================================================
+function toggleActivitiesPanel() {
+  state.showActivities = !state.showActivities;
+  renderPhone();
+}
+
+function renderInicioTab() {
+  const todayTrips = state.activities.filter(a => a.kind === 'trip' && a.time.startsWith('Hoy')).reduce((s, a) => s + a.amount, 0);
+  const todayTag = state.activities.filter(a => a.kind === 'tag' && a.time.startsWith('Hoy')).reduce((s, a) => s + a.amount, 0);
+  const todayExp = state.activities.filter(a => !a.isIncome && a.time.startsWith('Hoy')).reduce((s, a) => s + a.amount, 0);
+  const stoppedSec = Math.max(0, state.shift.totalSeconds - state.shift.rollingSeconds);
+  const liveFare = (state.taximeter.running || state.taximeter.meters > 0 || state.taximeter.waitSeconds > 0)
+    ? computeTaximeterFare()
+    : 0;
+
+  let energyCardTitle = '+ Bencina';
+  let energyCardSub = 'Con km GPS automático';
+  let energyMode = 'fuel';
+  if (state.engineId === 'diesel') {
+    energyCardTitle = '+ Diésel';
+  } else if (state.engineId === 'ev') {
+    energyCardTitle = '+ Carga Eléctrica';
+    energyCardSub = 'kWh · Casa o electrolinera';
+    energyMode = 'electric';
+  } else if (state.engineId === 'phev') {
+    energyCardTitle = '+ Carga / Bencina';
+    energyCardSub = 'kWh o bencina + km GPS';
+    energyMode = 'electric';
+  }
+
+  return `
+    <!-- TARJETA PROTAGONISTA ARRIBA: TAXÍMETRO DIGITAL GPS -->
+    <button onclick="openTaximeterModal()" class="w-full tx-card rounded-2xl p-4 text-left space-y-2 border-2 shadow-sm" style="border-color: var(--tx-yellow);">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-lg font-extrabold tx-yellow-text">Taxímetro Digital GPS</span>
+        ${state.taximeter.running
+          ? `<span id="heroTaximeterBadge" class="tx-badge-ok text-xs px-2-5 py-1 rounded-full font-extrabold">En marcha · ${clp(liveFare)}</span>`
+          : `<span id="heroTaximeterBadge" class="tx-btn-yellow text-xs px-3 py-1 rounded-xl font-extrabold">Abrir / Iniciar</span>`}
+      </div>
+      <div class="text-xs tx-muted">
+        Toca para cobrar viaje · Bajada ${clp(state.mttTariff.baseDrop)} + ${clp(state.mttTariff.stepAmount)} cada ${state.mttTariff.stepMeters} m o ${state.mttTariff.stepSeconds} s
+      </div>
+    </button>
+
+    <!-- 4 TARJETAS PRINCIPALES (2x2) -->
+    <div class="grid grid-cols-2 gap-2-5">
+      <button onclick="openKeypadModal('${energyMode}')" class="tx-btn-neutral rounded-2xl p-3-5 text-left flex flex-col justify-between min-h-82">
+        <span class="text-sm font-extrabold tx-yellow-text">${energyCardTitle}</span>
+        <span class="text-xs tx-muted">${energyCardSub}</span>
+      </button>
+      <button onclick="openKeypadModal('ant')" class="tx-btn-neutral rounded-2xl p-3-5 text-left flex flex-col justify-between min-h-82">
+        <span class="text-sm font-extrabold">+ Gasto hormiga</span>
+        <span class="text-xs tx-muted">Café, colación, bebidas</span>
+      </button>
+      <button onclick="openKeypadModal('trip')" class="tx-btn-yellow rounded-2xl p-3-5 text-left flex flex-col justify-between min-h-82">
+        <span class="text-sm font-extrabold">+ Viaje / Ingreso</span>
+        <span class="text-xs font-semibold">Clientes o tarifa fija</span>
+      </button>
+      <button onclick="openQuoteModal()" class="tx-btn-neutral rounded-2xl p-3-5 text-left flex flex-col justify-between min-h-82">
+        <span class="text-sm font-extrabold tx-yellow-text">Cotizar Viaje</span>
+        <span class="text-xs tx-muted">Tarifa mínima + TAG real</span>
+      </button>
+    </div>
+
+    <!-- TARJETA KILÓMETROS POR GPS Y TURNO (ACUMULADO DESTACADO EN AMARILLO) -->
+    <div class="tx-card rounded-2xl p-3-5 space-y-2-5">
+      <div class="flex items-end justify-between gap-2">
+        <div>
+          <div class="text-xs tx-muted font-semibold">Km GPS Acumulado</div>
+          <div id="inicioGpsTotal" class="text-2xl font-extrabold tabular-nums tx-yellow-text leading-tight">${(state.vehicle.gpsTotalKm + gpsRuntime.odoFracKm).toLocaleString('es-CL', { maximumFractionDigits: 1 })} km</div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs tx-muted font-semibold">Hoy</div>
+          <div id="inicioShiftKm" class="text-lg font-extrabold tabular-nums">${state.shift.km.toFixed(1)} km</div>
+        </div>
+      </div>
+
+      <div class="tx-subcard rounded-xl p-2-5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold">${state.shift.active ? 'Turno en marcha' : 'Turno detenido'}</div>
+            <div class="text-xs ${state.shift.active ? (state.shift.isRolling ? 'tx-green' : 'tx-warn') : 'tx-muted'} font-bold">
+              ${state.shift.active ? (state.shift.isRolling ? 'GPS auto: Circulando (>3 km/h)' : 'GPS auto: En taco (≤3 km/h)') : 'GPS en pausa'}
+            </div>
+          </div>
+          <button onclick="toggleShift()" class="${state.shift.active ? 'tx-badge-err' : 'tx-btn-yellow'} px-3 py-2 rounded-xl text-xs font-extrabold min-h-40 shrink-0">
+            ${state.shift.active ? 'Terminar Turno' : 'Iniciar Turno'}
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center pt-1-5 border-t">
+          <div>
+            <div class="text-xs tx-muted">Turno</div>
+            <div class="text-xs font-extrabold tabular-nums" id="shiftTotalTimer">${fmtDuration(state.shift.totalSeconds)}</div>
+          </div>
+          <div class="border-x">
+            <div class="text-xs tx-green font-bold">Rodadura</div>
+            <div class="text-xs font-extrabold tabular-nums tx-green" id="shiftRollingTimer">${fmtDuration(state.shift.rollingSeconds)}</div>
+          </div>
+          <div>
+            <div class="text-xs tx-muted">Detenido</div>
+            <div class="text-xs font-extrabold tabular-nums" id="shiftStoppedTimer">${fmtDuration(stoppedSec)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÚLTIMOS MOVIMIENTOS: UNA SOLA TARJETA DESPLEGABLE (CERRADA POR DEFECTO) -->
+    <div class="tx-card rounded-2xl overflow-hidden">
+      <button onclick="toggleActivitiesPanel()" class="w-full p-3-5 flex items-center justify-between gap-2 text-left">
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold">Últimos movimientos (${state.activities.length})</div>
+          <div class="text-xs tx-muted truncate">Hoy: +${clp(todayTrips)} · Gastos -${clp(todayExp)} · TAG ${clp(todayTag)}</div>
+        </div>
+        <span class="text-xs font-bold tx-yellow-text shrink-0">${state.showActivities ? 'Ocultar ▲' : 'Ver ▼'}</span>
+      </button>
+
+      ${state.showActivities ? `
+        <div class="px-3-5 pb-3-5 pt-1 space-y-2 border-t">
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-xs tx-muted">Detalle reciente</span>
+            <button onclick="openKeypadModal('tag')" class="text-xs font-bold tx-yellow-text">+ TAG manual</button>
+          </div>
+          ${state.activities.length === 0 ? `<div class="text-xs tx-muted py-2">Aún no hay movimientos registrados.</div>` : ''}
+          ${state.activities.map(a => `
+            <div class="tx-subcard rounded-xl p-2-5 space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold leading-snug">${a.title}</div>
+                  <div class="text-xs tx-muted">${a.detail} · ${a.time}</div>
+                </div>
+                <div class="text-xs font-extrabold tabular-nums shrink-0 ${a.isIncome ? 'tx-green' : 'tx-red'}">
+                  ${a.isIncome ? '+' : '-'}${clp(a.amount)}
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-0-5">
+                ${a.canCaletera ? `
+                  <button onclick="removeCaleteraTag('${a.id}')" class="text-xs font-bold px-2 py-1 rounded-lg tx-badge-warn">
+                    Iba por caletera (Quitar cobro)
+                  </button>
+                ` : '<span></span>'}
+                <button onclick="deleteActivity('${a.id}')" class="text-xs tx-muted underline">Eliminar</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+// ============================================================
+// 7. PESTAÑA CLIENTES
+// ============================================================
+function renderClientesTab() {
+  const m = getFullCostModel();
+  const totalClientsPaid = state.clients.reduce((s, c) => s + c.paidIncome, 0);
+  const totalPending = state.clients.reduce((s, c) => s + c.pendingDebt, 0);
+  const totalClientsAll = totalClientsPaid + totalPending;
+
+  let filteredClients = state.clients;
+  if (state.clientFilter === 'pendientes') filteredClients = state.clients.filter(c => c.pendingDebt > 0);
+
+  return `
+    <div class="tx-card rounded-2xl p-3-5 space-y-2-5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-sm font-extrabold">Clientes y Taxímetro</div>
+        <button onclick="openNewClientModal()" class="tx-btn-yellow text-xs font-extrabold px-3 py-2 rounded-xl min-h-40">+ Nuevo Cliente</button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="tx-subcard rounded-xl p-2">
+          <div class="text-xs tx-muted">Clientes</div>
+          <div class="text-xs font-extrabold tabular-nums">${clp(totalClientsAll)}</div>
+        </div>
+        <div class="tx-subcard rounded-xl p-2">
+          <div class="text-xs tx-muted">Taxímetro</div>
+          <div class="text-xs font-extrabold tabular-nums">${clp(state.streetTaxi.income)}</div>
+        </div>
+        <div class="tx-subcard rounded-xl p-2">
+          <div class="text-xs tx-warn font-bold">Por cobrar</div>
+          <div class="text-xs font-extrabold tabular-nums tx-warn">${clp(totalPending)}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2">
+      <button onclick="setClientFilter('todos')" class="py-2 rounded-xl text-xs font-bold min-h-42 ${state.clientFilter === 'todos' ? 'tx-btn-yellow' : 'tx-btn-neutral'}">Todos (${state.clients.length})</button>
+      <button onclick="setClientFilter('pendientes')" class="py-2 rounded-xl text-xs font-bold min-h-42 ${state.clientFilter === 'pendientes' ? 'tx-btn-yellow' : 'tx-btn-neutral'}">Por cobrar</button>
+      <button onclick="setClientFilter('calle')" class="py-2 rounded-xl text-xs font-bold min-h-42 ${state.clientFilter === 'calle' ? 'tx-btn-yellow' : 'tx-btn-neutral'}">Taxímetro</button>
+    </div>
+
+    ${state.clientFilter === 'calle' ? `
+      <div class="tx-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sm font-extrabold">Taxímetro / Calle</div>
+            <div class="text-xs tx-muted">${state.streetTaxi.trips} viajes · ${state.streetTaxi.km.toLocaleString('es-CL')} km</div>
+          </div>
+          <span class="text-xs font-bold px-2-5 py-1 rounded-full tx-badge-ok">Al día</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="tx-subcard rounded-xl p-2-5">
+            <div class="text-xs tx-muted">Ingresos</div>
+            <div class="text-sm font-extrabold tabular-nums">${clp(state.streetTaxi.income)}</div>
+          </div>
+          <div class="tx-subcard rounded-xl p-2-5">
+            <div class="text-xs tx-muted">Limpio est.</div>
+            <div class="text-sm font-extrabold tabular-nums tx-green">${clp(state.streetTaxi.income - state.streetTaxi.km * m.realCostPerKm)}</div>
+          </div>
+        </div>
+        <button onclick="openKeypadModal('trip', 'street')" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-44">+ Anotar tarifa fija / taxímetro físico</button>
+      </div>
+    ` : `
+      <div class="space-y-2-5">
+        ${filteredClients.length === 0 ? `<div class="tx-card rounded-2xl p-4 text-center text-xs tx-muted">${state.clients.length === 0 ? 'Aún no tienes clientes. Toca "+ Nuevo Cliente" para agregar el primero.' : 'No hay clientes con saldo pendiente.'}</div>` : ''}
+        ${filteredClients.map(c => {
+          const totalC = c.paidIncome + c.pendingDebt;
+          const netC = totalC - c.totalKm * m.realCostPerKm;
+          return `
+            <div class="tx-card rounded-2xl p-3-5 space-y-2-5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold">${c.name}</div>
+                  <div class="text-xs tx-muted">${c.route}</div>
+                  <div class="text-xs tx-muted">${c.phone} · Ref. ${clp(c.refFare)}</div>
+                </div>
+                <span class="text-xs font-bold px-2-5 py-1 rounded-full shrink-0 ${c.pendingDebt > 0 ? 'tx-badge-warn' : 'tx-badge-ok'}">
+                  ${c.pendingDebt > 0 ? 'Debe ' + clp(c.pendingDebt) : 'Al día'}
+                </span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="tx-subcard rounded-xl p-2">
+                  <div class="text-xs tx-muted">Viajes</div>
+                  <div class="text-xs font-extrabold">${c.trips}</div>
+                </div>
+                <div class="tx-subcard rounded-xl p-2">
+                  <div class="text-xs tx-muted">Ingresos</div>
+                  <div class="text-xs font-extrabold tabular-nums">${clp(totalC)}</div>
+                </div>
+                <div class="tx-subcard rounded-xl p-2">
+                  <div class="text-xs tx-muted">Limpio est.</div>
+                  <div class="text-xs font-extrabold tabular-nums tx-green">${clp(netC)}</div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="openKeypadModal('trip', '${c.id}')" class="flex-1 tx-btn-yellow py-2 px-3 rounded-xl text-xs font-extrabold min-h-42">+ Viaje</button>
+                <button onclick="openQuoteForClient('${c.id}')" class="tx-btn-neutral py-2 px-3 rounded-xl text-xs font-bold min-h-42">Cotizar</button>
+                ${c.pendingDebt > 0 ? `
+                  <button onclick="markClientPaid('${c.id}')" class="tx-badge-ok py-2 px-3 rounded-xl text-xs font-extrabold min-h-42">Marcar pagado</button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `}
+  `;
+}
+
+// ============================================================
+// 8. PESTAÑA VEHÍCULO
+// ============================================================
+function renderVehiculoTab() {
+  const oil = getOilStatus();
+  const rev = getRevisionMonths(state.vehicle.plate);
+  const minorTotal = state.minorExpenses.reduce((s, m) => s + m.amount, 0);
+  const fs = getFuelStats();
+
+  return `
+    <!-- Odómetro tablero -->
+    <div class="tx-card rounded-2xl p-3-5 flex items-center justify-between gap-2">
+      <div>
+        <div class="text-xs tx-muted">${state.vehicle.brand} ${state.vehicle.model} · ${state.vehicle.year}</div>
+        <div class="text-lg font-extrabold tabular-nums">${state.vehicle.odometer.toLocaleString('es-CL')} km</div>
+      </div>
+      <button onclick="openOdometerModal()" class="tx-btn-neutral px-3 py-2 rounded-xl text-xs font-bold min-h-42">Ajustar km</button>
+    </div>
+
+    <!-- Cambio de aceite -->
+    ${state.vehicle.hasOil ? `
+      <div class="tx-card rounded-2xl p-3-5 space-y-2-5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold tx-yellow-text">Control propio · Cada ${state.oil.intervalKm.toLocaleString('es-CL')} km</div>
+            <div class="text-sm font-extrabold">Cambio de Aceite y Filtro</div>
+          </div>
+          <span class="text-xs font-bold px-2-5 py-1 rounded-full ${oil.badgeClass}">${oil.label}</span>
+        </div>
+        <div class="w-full h-2-5 rounded-full tx-subcard overflow-hidden">
+          <div class="h-full rounded-full" style="width:${oil.pct}%; background-color:${oil.remaining <= 800 ? 'var(--tx-amber)' : 'var(--tx-green)'};"></div>
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="tx-muted">Recorridos: ${oil.used.toLocaleString('es-CL')} km</span>
+          <span class="font-bold">${oil.remaining > 0 ? 'Faltan ' + oil.remaining.toLocaleString('es-CL') + ' km' : 'Pasado por ' + Math.abs(oil.remaining).toLocaleString('es-CL') + ' km'}</span>
+        </div>
+        <div class="text-xs tx-muted">Último: ${state.oil.lastBrand} (${clp(state.oil.lastCost)})</div>
+        <button onclick="openOilModal()" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-44">Registrar cambio de aceite</button>
+      </div>
+    ` : `
+      <div class="tx-card rounded-2xl p-3-5">
+        <div class="text-sm font-extrabold tx-green">Vehículo 100% Eléctrico</div>
+        <div class="text-xs tx-muted mt-0-5">No requiere cambios de aceite de motor, bujías ni correas.</div>
+      </div>
+    `}
+
+    <!-- Repuestos por calidad y marca -->
+    <div class="space-y-2-5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-xs font-bold tx-muted">Repuestos y mantenciones</div>
+        <button onclick="openAddCustomPartModal()" class="tx-btn-neutral px-2-5 py-1-5 rounded-xl text-xs font-bold">+ Agregar ítem</button>
+      </div>
+      ${state.parts.map(p => {
+        const st = getPartStatus(p);
+        const costPerKm = p.cost / Math.max(1, p.estLifeKm);
+        const showHist = !!state.expandedPartHistory[p.id];
+        const barColor = st.status === 'red' ? 'var(--tx-red)' : st.status === 'warn' ? 'var(--tx-amber)' : 'var(--tx-yellow)';
+        return `
+          <div class="tx-card rounded-2xl p-3-5 space-y-2-5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold">${p.name}</div>
+                <div class="text-xs tx-muted">${p.brand} · Calidad <strong>${p.quality}</strong> · ${clp(p.cost)}</div>
+              </div>
+              <span class="text-xs font-bold px-2-5 py-1 rounded-full shrink-0 ${st.badgeClass}">${st.label}</span>
+            </div>
+            <div class="w-full h-2 rounded-full tx-subcard overflow-hidden">
+              <div class="h-full rounded-full" style="width:${st.pctUsed}%; background-color:${barColor};"></div>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="tx-muted">Vida est.: ${p.estLifeKm.toLocaleString('es-CL')} km (${clp(costPerKm)}/km)</span>
+              <span class="font-bold">${st.remaining > 0 ? 'Quedan ' + st.remaining.toLocaleString('es-CL') + ' km' : 'Toca revisar'}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openPartChangeModal('${p.id}')" class="tx-btn-neutral flex-1 py-2 px-3 rounded-xl text-xs font-bold min-h-40">Registrar cambio</button>
+              ${p.history.length > 0 ? `
+                <button onclick="togglePartHistory('${p.id}')" class="tx-btn-neutral py-2 px-3 rounded-xl text-xs font-bold min-h-40">
+                  ${showHist ? 'Ocultar' : 'Comparar (' + p.history.length + ')'}
+                </button>
+              ` : ''}
+            </div>
+            ${showHist ? `
+              <div class="tx-subcard rounded-xl p-2-5 space-y-1-5">
+                <div class="text-xs font-bold">Rendimiento real por marca:</div>
+                ${p.history.map(h => `
+                  <div class="flex items-center justify-between text-xs py-1 border-row">
+                    <span>${h.brand} (${h.quality}) · ${h.actualKm.toLocaleString('es-CL')} km</span>
+                    <span class="font-bold tabular-nums">${clp(h.cost / Math.max(1, h.actualKm))} / km</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <!-- Repuestos guardados en stock -->
+    <div class="tx-card rounded-2xl p-3-5 space-y-2-5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-sm font-extrabold">Repuestos guardados (en stock)</div>
+          <div class="text-xs tx-muted">Comprados por adelantado para próximo cambio</div>
+        </div>
+        <button onclick="openAddStockModal()" class="tx-btn-neutral px-3 py-2 rounded-xl text-xs font-bold min-h-40">+ Stock</button>
+      </div>
+      ${state.spareStock.length === 0 ? `<div class="text-xs tx-muted">Sin repuestos en reserva por ahora.</div>` : `
+        <div class="space-y-1-5">
+          ${state.spareStock.map(s => `
+            <div class="tx-subcard rounded-xl p-2-5 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-bold">${s.name} · ${clp(s.cost)}</div>
+                <div class="tx-muted truncate">${s.note} (${s.date})</div>
+              </div>
+              <button onclick="markStockInstalled('${s.id}')" class="tx-badge-ok px-2-5 py-1-5 rounded-lg font-bold shrink-0">Ya instalado</button>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+
+    <!-- Gastos menores del vehículo -->
+    <div class="tx-card rounded-2xl p-3-5 space-y-2-5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-sm font-extrabold">Gastos menores del vehículo</div>
+          <div class="text-xs tx-muted">Ampolletas, plumillas, lavado, parches</div>
+        </div>
+        <button onclick="openKeypadModal('minor')" class="tx-btn-yellow px-3 py-2 rounded-xl text-xs font-extrabold min-h-40">+ Anotar</button>
+      </div>
+      <div class="tx-subcard rounded-xl p-2-5 flex items-center justify-between text-xs">
+        <span class="tx-muted">Total del mes</span>
+        <span class="font-extrabold tabular-nums">${clp(minorTotal)}</span>
+      </div>
+      <div class="space-y-1">
+        ${state.minorExpenses.slice(0, 5).map(m => `
+          <div class="flex items-center justify-between text-xs py-1 border-row">
+            <span><strong>${m.category}:</strong> ${m.note}</span>
+            <span class="font-bold tabular-nums">${clp(m.amount)}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- Calculadora de Rendimiento -->
+    <div class="tx-card rounded-2xl p-3-5 space-y-2-5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-sm font-extrabold">Calculadora de Rendimiento</div>
+          <div class="text-xs tx-muted">Km GPS automático en cada carga (parcial o llena)</div>
+        </div>
+        <button onclick="openFuelCalcModal()" class="tx-btn-yellow px-3 py-2 rounded-xl text-xs font-extrabold min-h-40">Calcular</button>
+      </div>
+      ${state.engineId === 'ev'
+        ? `<div class="grid grid-cols-2 gap-2 text-center">
+            <div class="tx-subcard rounded-xl p-2"><div class="text-xs tx-muted">Rendimiento</div><div class="text-sm font-extrabold tx-yellow-text">${fs.kmPerKwh.toFixed(1)} km/kWh</div></div>
+            <div class="tx-subcard rounded-xl p-2"><div class="text-xs tx-muted">Consumo c/100 km</div><div class="text-sm font-extrabold">${fs.kwhPer100.toFixed(1)} kWh/100</div></div>
+          </div>`
+        : `<div class="grid grid-cols-2 gap-2 text-center">
+            <div class="tx-subcard rounded-xl p-2"><div class="text-xs tx-muted">Kilómetros por litro</div><div class="text-sm font-extrabold tx-yellow-text">${fs.measuredKmL.toFixed(1)} km/L</div></div>
+            <div class="tx-subcard rounded-xl p-2"><div class="text-xs tx-muted">Litros cada 100 km</div><div class="text-sm font-extrabold">${fs.lPer100.toFixed(1)} L/100 km</div></div>
+          </div>`}
+    </div>
+
+    <!-- Papeles del taxi (solo lectura) y Taller mayor -->
+    <div class="tx-card rounded-2xl p-3-5 space-y-2-5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-sm font-extrabold">Papeles del taxi y taller</div>
+        <button onclick="openRepairModal()" class="tx-btn-neutral px-2-5 py-1-5 rounded-xl text-xs font-bold">+ Taller mayor</button>
+      </div>
+      <div class="tx-subcard rounded-xl p-2-5 space-y-1">
+        <div class="flex items-center justify-between text-xs gap-2">
+          <span class="font-bold">Revisión Técnica Clase A (${state.vehicle.plate})</span>
+          <span class="${docStatusBadge(state.documents.rt.status)} px-2 py-0-5 rounded-full font-bold shrink-0">${docStatusLabel(state.documents.rt.status)}</span>
+        </div>
+        <div class="text-xs tx-muted">Semestral: <strong style="color: var(--tx-fg);">${rev.months}</strong> · Próx. vence: ${state.documents.rt.nextDue}</div>
+      </div>
+      <div class="flex items-center justify-between text-xs py-1-5 border-row gap-2">
+        <div>
+          <div class="font-bold">Permiso de Circulación / Control Taxímetro</div>
+          <div class="tx-muted">Pago Mayo · Vence: ${state.documents.permiso.nextDue}</div>
+        </div>
+        <span class="px-2 py-0-5 rounded-full font-bold shrink-0 ${docStatusBadge(state.documents.permiso.status)}">${docStatusLabel(state.documents.permiso.status)}</span>
+      </div>
+      <div class="flex items-center justify-between text-xs py-1-5 border-row gap-2">
+        <div>
+          <div class="font-bold">SOAP (Seguro Obligatorio)</div>
+          <div class="tx-muted">Vence: ${state.documents.soap.nextDue}</div>
+        </div>
+        <span class="px-2 py-0-5 rounded-full font-bold shrink-0 ${docStatusBadge(state.documents.soap.status)}">${docStatusLabel(state.documents.soap.status)}</span>
+      </div>
+      <div class="flex items-center justify-between text-xs py-1-5 border-row gap-2">
+        <div>
+          <div class="font-bold">Seguro Comercial del Taxi (Opcional)</div>
+          <div class="tx-muted">${state.documents.commercialIns.enabled ? 'Vence: ' + state.documents.commercialIns.nextDue : 'No contratado ($0 en costos)'}</div>
+        </div>
+        <span class="px-2 py-0-5 rounded-full font-bold shrink-0 ${state.documents.commercialIns.enabled ? docStatusBadge(state.documents.commercialIns.status) : 'tx-btn-neutral'}">
+          ${state.documents.commercialIns.enabled ? docStatusLabel(state.documents.commercialIns.status) : 'Sin seguro'}
+        </span>
+      </div>
+      <button onclick="openVehicleConfigModal('docs')" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-42">
+        Registrar / Editar pagos de papeles en Mi Taxi
+      </button>
+      ${state.majorRepairs.map(r => `
+        <div class="flex items-center justify-between text-xs py-1">
+          <span>${r.title} (${r.workshop})</span>
+          <span class="font-bold tabular-nums">${clp(r.amount)}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ============================================================
+// 9. PESTAÑA RESUMEN
+// ============================================================
+function renderResumenTab() {
+  const m = getFullCostModel();
+  const fs = getFuelStats();
+  const mult = state.summaryPeriod === 'hoy' ? 0.05 : state.summaryPeriod === 'semana' ? 0.25 : 1;
+
+  const clientGross = state.clients.reduce((s, c) => s + c.paidIncome + c.pendingDebt, 0);
+  const grossIncome = Math.round((clientGross + state.streetTaxi.income) * mult);
+  const kmPeriod = Math.round(state.monthlyKmBase * mult);
+  const totalCostPeriod = Math.round(kmPeriod * m.realCostPerKm);
+  const netProfit = grossIncome - totalCostPeriod;
+  const rollingHours = Math.max(1, (state.shift.rollingSeconds / 3600) * (state.summaryPeriod === 'hoy' ? 1 : state.summaryPeriod === 'semana' ? 6 : 24));
+  const netPerRollingHour = netProfit / rollingHours;
+  const bankQuotaPeriod = Math.round((Number(state.vehicle.bankInstallment) || 0) * mult);
+
+  const antToday = state.antExpenses.filter(a => a.time.startsWith('Hoy')).reduce((s, a) => s + a.amount, 0);
+  const antTotal = state.antExpenses.reduce((s, a) => s + a.amount, 0);
+  const antPeriod = state.summaryPeriod === 'hoy' ? antToday : state.summaryPeriod === 'semana' ? antTotal : Math.max(antTotal, Math.round(antTotal * 3));
+  const pocketBalance = netProfit - bankQuotaPeriod - antPeriod;
+
+  const totalCostSafe = Math.max(1, m.realCostPerKm);
+  const pctEnergy = Math.round((m.energyPerKm / totalCostSafe) * 100);
+  const pctWear = Math.round((m.wearPerKm / totalCostSafe) * 100);
+  const pctDepr = Math.round((m.deprPerKm / totalCostSafe) * 100);
+  const pctTag = Math.round((m.tagPerKm / totalCostSafe) * 100);
+  const pctOther = Math.max(0, 100 - pctEnergy - pctWear - pctDepr - pctTag);
+  const legal = getLegalYearsLeft(state.vehicle.year);
+
+  const tirePart = state.parts.find(p => p.id === 'tires') || state.parts[0];
+  let bestBrandHtml = 'Registra 2 marcas distintas para comparar cuál rinde más por km.';
+  if (tirePart && tirePart.history && tirePart.history.length >= 2) {
+    const sorted = [...tirePart.history].sort((a, b) => (a.cost / a.actualKm) - (b.cost / b.actualKm));
+    const best = sorted[0], worst = sorted[sorted.length - 1];
+    bestBrandHtml = `<strong>${best.brand}</strong> rinde ${clp(best.cost / best.actualKm)}/km vs. ${worst.brand} (${clp(worst.cost / worst.actualKm)}/km).`;
+  }
+
+  return `
+    <div class="grid grid-cols-3 gap-2">
+      <button onclick="setSummaryPeriod('hoy')" class="py-2 rounded-xl text-xs font-bold min-h-40 ${state.summaryPeriod === 'hoy' ? 'tx-btn-yellow' : 'tx-btn-neutral'}">Hoy</button>
+      <button onclick="setSummaryPeriod('semana')" class="py-2 rounded-xl text-xs font-bold min-h-40 ${state.summaryPeriod === 'semana' ? 'tx-btn-yellow' : 'tx-btn-neutral'}">Semana</button>
+      <button onclick="setSummaryPeriod('mes')" class="py-2 rounded-xl text-xs font-bold min-h-40 ${state.summaryPeriod === 'mes' ? 'tx-btn-yellow' : 'tx-btn-neutral'}">Mes</button>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2 text-center">
+      <div class="tx-card rounded-2xl p-2-5">
+        <div class="text-xs tx-muted">Ingresos</div>
+        <div class="text-xs font-extrabold tabular-nums mt-0-5">${clp(grossIncome)}</div>
+      </div>
+      <div class="tx-card rounded-2xl p-2-5">
+        <div class="text-xs tx-muted">Costos + Uso</div>
+        <div class="text-xs font-extrabold tabular-nums tx-red mt-0-5">${clp(totalCostPeriod)}</div>
+      </div>
+      <div class="tx-card rounded-2xl p-2-5">
+        <div class="text-xs tx-green font-bold">Limpio taxi</div>
+        <div class="text-xs font-extrabold tabular-nums tx-green mt-0-5">${clp(netProfit)}</div>
+      </div>
+    </div>
+
+    <!-- Gastos hormiga separados del $/km del vehículo -->
+    <div class="tx-card rounded-2xl p-3 space-y-1-5">
+      <div class="flex items-center justify-between text-xs gap-2">
+        <span class="tx-muted">Gastos hormiga (café, comida — aparte del auto)</span>
+        <span class="font-bold tx-red tabular-nums shrink-0">-${clp(antPeriod)}</span>
+      </div>
+      ${bankQuotaPeriod > 0 ? `
+        <div class="flex items-center justify-between text-xs">
+          <span class="tx-muted">Cuota banco del vehículo</span>
+          <span class="font-bold tx-red tabular-nums">-${clp(bankQuotaPeriod)}</span>
+        </div>
+      ` : ''}
+      <div class="flex items-center justify-between pt-1 border-t text-xs">
+        <span class="font-extrabold">Saldo libre para tu bolsillo</span>
+        <span class="text-sm font-extrabold tabular-nums ${pocketBalance >= 0 ? 'tx-green' : 'tx-red'}">${clp(pocketBalance)}</span>
+      </div>
+    </div>
+
+    <div class="tx-card rounded-2xl p-3-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-xs tx-muted">Tu costo real por kilómetro</div>
+          <div class="text-xl font-extrabold tabular-nums">${clp(m.realCostPerKm)} / km</div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs tx-muted">Limpio / hora rodadura</div>
+          <div class="text-xs font-extrabold tx-green tabular-nums">${clp(netPerRollingHour)} / h</div>
+        </div>
+      </div>
+
+      <div class="w-full h-3 rounded-full overflow-hidden flex tx-subcard">
+        <div style="width:${pctEnergy}%; background-color: var(--tx-yellow);"></div>
+        <div style="width:${pctWear}%; background-color: var(--tx-amber);"></div>
+        <div style="width:${pctDepr}%; background-color: var(--tx-red);"></div>
+        <div style="width:${pctTag}%; background-color: var(--tx-green);"></div>
+        <div style="width:${pctOther}%; background-color: var(--tx-muted);"></div>
+      </div>
+
+      <div class="space-y-1-5 text-xs">
+        <div class="flex justify-between"><span class="tx-muted">● Energía (${ENGINE_PRESETS[state.engineId].shortLabel})</span><span class="font-bold tabular-nums">${clp(m.energyPerKm)} / km</span></div>
+        <div class="flex justify-between"><span class="tx-muted">● Desgaste repuestos${state.vehicle.hasOil ? ' + aceite' : ''}</span><span class="font-bold tabular-nums">${clp(m.wearPerKm)} / km</span></div>
+        <div class="flex justify-between"><span class="tx-muted">● Depreciación (${legal.left} años útiles RM)</span><span class="font-bold tabular-nums">${clp(m.deprPerKm)} / km</span></div>
+        <div class="flex justify-between"><span class="tx-muted">● TAG promedio</span><span class="font-bold tabular-nums">${clp(m.tagPerKm)} / km</span></div>
+        <div class="flex justify-between"><span class="tx-muted">● Gastos menores auto + papeles</span><span class="font-bold tabular-nums">${clp(m.minorPerKm + m.papersPerKm)} / km</span></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t">
+        <div class="tx-subcard rounded-xl p-2-5">
+          <div class="text-xs tx-warn font-bold">Mínimo para empatar</div>
+          <div class="text-sm font-extrabold tabular-nums">${clp(m.breakEvenPerKm)} / km</div>
+          <div class="text-xs tx-muted">Con ${state.emptyPct}% km vacíos</div>
+        </div>
+        <div class="tx-subcard rounded-xl p-2-5">
+          <div class="text-xs tx-green font-bold">Tarifa rentable (+${state.marginPct}%)</div>
+          <div class="text-sm font-extrabold tabular-nums tx-green">${clp(m.profitablePerKm)} / km</div>
+          <div class="text-xs tx-muted">Meta sugerida</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tx-card rounded-2xl p-3-5 flex items-center justify-between gap-3">
+      <div>
+        <div class="text-xs font-extrabold">Reserva diaria sugerida</div>
+        <div class="text-xs tx-muted">Para futuros repuestos, papeles y recambio del taxi.</div>
+      </div>
+      <div class="text-sm font-extrabold tabular-nums tx-badge-yellow px-3 py-2 rounded-xl shrink-0">${clp(m.dailyReserve)}/día</div>
+    </div>
+
+    <div class="tx-card rounded-2xl p-3-5 space-y-2 text-xs">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-sm font-extrabold">Lectura rápida</div>
+        <button onclick="openFuelCalcModal()" class="text-xs font-bold tx-yellow-text underline">Calc. Rendimiento</button>
+      </div>
+      <div class="tx-subcard rounded-xl p-2-5">
+        <div class="font-bold">Rendimiento (${state.vehicle.brand} ${state.vehicle.model})</div>
+        <div class="tx-muted mt-0-5">
+          ${state.engineId === 'ev'
+            ? `Eléctrico: ${fs.kmPerKwh.toFixed(1)} km/kWh (${fs.kwhPer100.toFixed(1)} kWh/100 km · ${clp(m.energyPerKm)}/km).`
+            : state.engineId === 'phev'
+              ? `${state.vehicle.evSharePct}% eléctrico (${fs.kmPerKwh.toFixed(1)} km/kWh) + bencina ${fs.measuredKmL.toFixed(1)} km/L (${fs.lPer100.toFixed(1)} L/100 km).`
+              : `Real: ${fs.measuredKmL.toFixed(1)} km/L · ${fs.lPer100.toFixed(1)} L/100 km (Ref: ${state.vehicle.expectedKmPerL} km/L).`}
+        </div>
+      </div>
+      <div class="tx-subcard rounded-xl p-2-5">
+        <div class="font-bold">Marca de neumático más conveniente</div>
+        <div class="tx-muted mt-0-5">${bestBrandHtml}</div>
+      </div>
+    </div>
+
+    <button onclick="exportCSV()" class="w-full tx-btn-yellow py-3 rounded-2xl text-xs font-extrabold min-h-46">
+      Exportar resumen y movimientos (CSV / Excel)
+    </button>
+  `;
+}
+
+// ============================================================
+// 10. TECLADO NUMÉRICO GIGANTE (CON INPUT DIRECTO SIN PERDER FOCO)
+// ============================================================
+function openKeypadModal(mode, preselectClientId) {
+  const defaultClient = state.clients[0] ? state.clients[0].id : 'street';
+  state.keypad = {
+    mode,
+    digits: '',
+    category: mode === 'ant' ? 'Café' : 'Ampolletas',
+    note: '',
+    qty: '',
+    isFullTank: false,
+    clientId: preselectClientId || defaultClient,
+    tripStatus: 'paid',
+    tagHighway: 'Costanera Norte'
+  };
+  if (mode === 'electric') state.keypad.category = 'Carga en casa';
+  else if (mode === 'fuel') state.keypad.category = state.engineId === 'diesel' ? 'Diésel' : 'Bencina 93';
+
+  const titles = {
+    ant: 'Anotar Gasto Hormiga',
+    minor: 'Gasto Menor del Vehículo',
+    fuel: state.engineId === 'diesel' ? 'Cargar Diésel' : 'Cargar Bencina',
+    electric: state.engineId === 'phev' ? 'Carga Eléctrica / Bencina' : 'Carga Eléctrica (kWh)',
+    trip: 'Anotar Viaje / Ingreso',
+    tag: 'Sumar TAG Manual'
+  };
+  openModal(titles[mode] || 'Ingreso rápido', renderKeypadBody());
+}
+
+function renderKeypadBody() {
+  const k = state.keypad;
+  const amountVal = parseInt(k.digits || '0', 10) || 0;
+  const formattedVal = amountVal > 0 ? amountVal.toLocaleString('es-CL') : '';
+
+  let topSelectors = '';
+  let optionalBlock = '';
+
+  if (k.mode === 'ant') {
+    const chips = ['Café', 'Comida', 'Bebida', 'Snack', 'Otro'];
+    topSelectors = `
+      <div class="flex flex-wrap gap-1-5">
+        ${chips.map(c => `
+          <button type="button" onclick="setKeypadCategory('${c}')" class="px-3 py-1-5 rounded-xl text-xs font-bold ${k.category === c ? 'tx-btn-yellow' : 'tx-btn-neutral'}">${c}</button>
+        `).join('')}
+      </div>
+    `;
+    optionalBlock = `
+      <div>
+        <input type="text" value="${k.note}" oninput="state.keypad.note=this.value" placeholder="Nota corta opcional (ej. Café y medialuna)" class="w-full rounded-xl px-3 py-2 text-xs" />
+      </div>
+    `;
+  } else if (k.mode === 'minor') {
+    const chips = ['Ampolletas', 'Plumillas', 'Lavado', 'Parche', 'Fluidos', 'Otro'];
+    topSelectors = `
+      <div class="flex flex-wrap gap-1-5">
+        ${chips.map(c => `
+          <button type="button" onclick="setKeypadCategory('${c}')" class="px-2-5 py-1-5 rounded-xl text-xs font-bold ${k.category === c ? 'tx-btn-yellow' : 'tx-btn-neutral'}">${c}</button>
+        `).join('')}
+      </div>
+    `;
+    optionalBlock = `
+      <div>
+        <input type="text" value="${k.note}" oninput="state.keypad.note=this.value" placeholder="Detalle opcional (ej. Ampolleta H7)" class="w-full rounded-xl px-3 py-2 text-xs" />
+      </div>
+    `;
+  } else if (k.mode === 'fuel' || k.mode === 'electric') {
+    const isPhev = state.engineId === 'phev';
+    const phevSwitcher = isPhev ? `
+      <div class="grid grid-cols-2 gap-1-5">
+        <button type="button" onclick="switchFuelKeypadMode('electric')" class="py-1-5 rounded-xl text-xs font-bold ${k.mode === 'electric' ? 'tx-btn-yellow' : 'tx-btn-neutral'}">Carga Eléctrica (kWh)</button>
+        <button type="button" onclick="switchFuelKeypadMode('fuel')" class="py-1-5 rounded-xl text-xs font-bold ${k.mode === 'fuel' ? 'tx-btn-yellow' : 'tx-btn-neutral'}">Bencina</button>
+      </div>
+    ` : '';
+    const cats = k.mode === 'electric'
+      ? ['Carga en casa', 'Electrolinera']
+      : (state.engineId === 'diesel' ? ['Diésel'] : ['Bencina 93', 'Bencina 95', 'Bencina 97']);
+    const unitPrice = k.mode === 'electric' ? (state.vehicle.kwhPrice || 195) : (state.vehicle.fuelPrice || 1320);
+    const estQty = amountVal > 0 && unitPrice > 0 ? (amountVal / unitPrice).toFixed(1) : '';
+    const unitLabel = k.mode === 'electric' ? 'kWh' : 'Litros';
+
+    topSelectors = `
+      <div class="space-y-2">
+        ${phevSwitcher}
+        <div class="flex flex-wrap gap-1-5">
+          ${cats.map(c => `
+            <button type="button" onclick="setKeypadCategory('${c}')" class="px-3 py-1-5 rounded-xl text-xs font-bold ${k.category === c ? 'tx-btn-yellow' : 'tx-btn-neutral'}">${c}</button>
+          `).join('')}
+        </div>
+        <div class="tx-badge-ok rounded-xl px-3 py-1-5 flex items-center justify-between text-xs font-bold">
+          <span>Km GPS capturado automático:</span>
+          <span class="tabular-nums">${Math.round(state.vehicle.gpsTotalKm + gpsRuntime.odoFracKm).toLocaleString('es-CL')} km</span>
+        </div>
+        ${k.mode === 'fuel' ? `
+          <div class="grid grid-cols-2 gap-1-5">
+            <button type="button" onclick="state.keypad.isFullTank=false; refreshKeypad()" class="py-1-5 rounded-xl text-xs font-bold ${!k.isFullTank ? 'tx-btn-yellow' : 'tx-btn-neutral'}">Carga parcial</button>
+            <button type="button" onclick="state.keypad.isFullTank=true; refreshKeypad()" class="py-1-5 rounded-xl text-xs font-bold ${k.isFullTank ? 'tx-btn-yellow' : 'tx-btn-neutral'}">Tanque lleno</button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+    optionalBlock = `
+      <div class="space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="tx-muted block mb-0-5">${unitLabel} (opc.)</label>
+            <input type="number" step="0.5" value="${k.qty}" oninput="state.keypad.qty=this.value" placeholder="${estQty ? 'Est: ' + estQty : 'Auto según monto'}" class="w-full rounded-xl px-2-5 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="tx-muted block mb-0-5">Estación / nota (opc.)</label>
+            <input type="text" value="${k.note}" oninput="state.keypad.note=this.value" placeholder="Ej: Copec / Casa" class="w-full rounded-xl px-2-5 py-2 text-xs" />
+          </div>
+        </div>
+        <button type="button" onclick="openFuelCalcModal()" class="text-xs font-bold tx-yellow-text underline">
+          Abrir Calculadora de Rendimiento (km/L y L/100 km) →
+        </button>
+      </div>
+    `;
+  } else if (k.mode === 'trip') {
+    topSelectors = `
+      <div class="space-y-2">
+        <div class="text-xs tx-muted">El Taxímetro Digital se suma solo al detenerlo. Anota aquí tarifas con clientes o carreras fijas:</div>
+        <select onchange="state.keypad.clientId = this.value" class="w-full rounded-xl px-3 py-2 text-xs font-bold">
+          ${state.clients.map(c => `<option value="${c.id}" ${k.clientId === c.id ? 'selected' : ''}>Cliente: ${c.name}</option>`).join('')}
+          <option value="street" ${k.clientId === 'street' ? 'selected' : ''}>Tarifa fija / Taxímetro físico (manual)</option>
+        </select>
+        <div class="grid grid-cols-2 gap-1-5">
+          <button type="button" onclick="state.keypad.tripStatus='paid'; refreshKeypad()" class="py-2 rounded-xl text-xs font-bold ${k.tripStatus==='paid'?'tx-btn-yellow':'tx-btn-neutral'}">Pagado</button>
+          <button type="button" onclick="state.keypad.tripStatus='pending'; refreshKeypad()" class="py-2 rounded-xl text-xs font-bold ${k.tripStatus==='pending'?'tx-btn-yellow':'tx-btn-neutral'}">Por cobrar</button>
+        </div>
+      </div>
+    `;
+  } else if (k.mode === 'tag') {
+    topSelectors = `
+      <select onchange="state.keypad.tagHighway = this.value" class="w-full rounded-xl px-3 py-2 text-xs font-bold">
+        ${state.tagRates.map(t => `<option value="${t.name}" ${k.tagHighway === t.name ? 'selected' : ''}>${t.name}</option>`).join('')}
+      </select>
+    `;
+  }
+
+  return `
+    <div class="space-y-3">
+      ${topSelectors}
+
+      <!-- Ventana editable donde se ve y se puede escribir directo el monto -->
+      <div onclick="focusKeypadInput()" class="tx-subcard rounded-2xl p-3 border-2 cursor-text" style="border-color: var(--tx-yellow);">
+        <div class="flex items-center justify-between text-xs tx-muted">
+          <span>Monto (${k.mode === 'trip' ? 'Ingreso' : k.category})</span>
+          <span>Toca o escribe</span>
+        </div>
+        <div class="flex items-center justify-end gap-1 mt-0-5">
+          <span class="text-2xl font-extrabold tx-muted">$</span>
+          <input id="keypadDirectInput" type="text" inputmode="numeric" value="${formattedVal}" placeholder="0" oninput="onKeypadDirectInput(this)" class="keypad-direct-input" />
+        </div>
+      </div>
+
+      <!-- Atajos rápidos -->
+      <div class="grid grid-cols-4 gap-1-5">
+        <button type="button" onclick="addKeypadAmount(1000)" class="tx-btn-neutral py-2 rounded-xl text-xs font-bold">+$1.000</button>
+        <button type="button" onclick="addKeypadAmount(5000)" class="tx-btn-neutral py-2 rounded-xl text-xs font-bold">+$5.000</button>
+        <button type="button" onclick="addKeypadAmount(10000)" class="tx-btn-neutral py-2 rounded-xl text-xs font-bold">+$10.000</button>
+        <button type="button" onclick="clearKeypad()" class="tx-badge-err py-2 rounded-xl text-xs font-bold">Borrar</button>
+      </div>
+
+      <!-- Teclado numérico gigante 3x4 -->
+      <div class="grid grid-cols-3 gap-2">
+        ${['1','2','3','4','5','6','7','8','9','000','0','⌫'].map(key => `
+          <button type="button" onclick="pressKeypad('${key}')" class="tx-btn-neutral rounded-2xl min-h-52 text-lg font-extrabold">
+            ${key}
+          </button>
+        `).join('')}
+      </div>
+
+      ${optionalBlock}
+
+      <button id="keypadSaveBtn" type="button" onclick="saveKeypadEntry()" class="w-full tx-btn-yellow rounded-2xl min-h-52 text-sm font-extrabold">
+        GUARDAR ${amountVal > 0 ? clp(amountVal) : ''}
+      </button>
+    </div>
+  `;
+}
+
+function focusKeypadInput() {
+  const el = document.getElementById('keypadDirectInput');
+  if (el) el.focus();
+}
+
+function onKeypadDirectInput(el) {
+  const clean = (el.value || '').replace(/\D/g, '').slice(0, 7);
+  state.keypad.digits = clean;
+  const val = parseInt(clean || '0', 10) || 0;
+  el.value = val > 0 ? val.toLocaleString('es-CL') : '';
+  const saveBtn = document.getElementById('keypadSaveBtn');
+  if (saveBtn) saveBtn.textContent = 'GUARDAR ' + (val > 0 ? clp(val) : '');
+}
+
+function switchFuelKeypadMode(newMode) {
+  state.keypad.mode = newMode;
+  state.keypad.category = newMode === 'electric' ? 'Carga en casa' : 'Bencina 93';
+  document.getElementById('modalTitle').textContent = newMode === 'electric' ? 'Carga Eléctrica (kWh)' : 'Cargar Bencina';
+  refreshKeypad();
+}
+
+function refreshKeypad() {
+  document.getElementById('modalBody').innerHTML = renderKeypadBody();
+}
+
+function setKeypadCategory(cat) {
+  state.keypad.category = cat;
+  refreshKeypad();
+}
+
+function pressKeypad(key) {
+  if (key === '⌫') {
+    state.keypad.digits = state.keypad.digits.slice(0, -1);
+  } else {
+    if (state.keypad.digits.length >= 7) return;
+    if (state.keypad.digits === '' && (key === '0' || key === '000')) return;
+    state.keypad.digits += key;
+  }
+  refreshKeypad();
+}
+
+function addKeypadAmount(delta) {
+  const cur = parseInt(state.keypad.digits || '0', 10) || 0;
+  state.keypad.digits = String(cur + delta);
+  refreshKeypad();
+}
+
+function clearKeypad() {
+  state.keypad.digits = '';
+  refreshKeypad();
+}
+
+function saveKeypadEntry() {
+  const k = state.keypad;
+  const amt = parseInt(k.digits || '0', 10) || 0;
+  if (amt <= 0) {
+    showToast('Ingresa un monto mayor a $0');
+    return;
+  }
+  const noteText = (k.note || '').trim();
+  const timeTxt = 'Hoy ' + formatClock(new Date());
+
+  if (k.mode === 'ant') {
+    state.antExpenses.unshift({ id: 'ant_' + Date.now(), category: k.category, note: noteText || k.category, amount: amt, time: timeTxt });
+    state.activities.unshift({ id: 'actant_' + Date.now(), kind: 'ant', title: `Gasto hormiga · ${k.category}`, detail: noteText || 'Consumo en ruta', amount: amt, isIncome: false, time: timeTxt, canCaletera: false });
+  } else if (k.mode === 'minor') {
+    state.minorExpenses.unshift({ id: 'm_' + Date.now(), category: k.category, note: noteText || k.category, amount: amt, date: 'Hoy' });
+    state.activities.unshift({ id: 'min_' + Date.now(), kind: 'minor', title: `Gasto menor auto · ${k.category}`, detail: noteText || 'Registrado rápido', amount: amt, isIncome: false, time: timeTxt, canCaletera: false });
+  } else if (k.mode === 'fuel' || k.mode === 'electric') {
+    const unit = k.mode === 'electric' ? 'kWh' : 'L';
+    const unitPrice = k.mode === 'electric' ? (state.vehicle.kwhPrice || 195) : (state.vehicle.fuelPrice || 1320);
+    const parsedQty = parseFloat(k.qty);
+    const finalQty = parsedQty > 0 ? parsedQty : Math.round((amt / Math.max(1, unitPrice)) * 10) / 10;
+    const gpsKmNow = Math.round(state.vehicle.gpsTotalKm + gpsRuntime.odoFracKm);
+    const tankTxt = k.mode === 'fuel' ? (k.isFullTank ? ' · Tanque lleno' : ' · Parcial') : '';
+
+    state.fuelLogs.unshift({
+      id: 'fl_' + Date.now(),
+      category: k.category,
+      amount: amt,
+      liters: finalQty,
+      pricePerUnit: unitPrice,
+      gpsKm: gpsKmNow,
+      isFullTank: k.mode === 'fuel' ? !!k.isFullTank : false,
+      unit,
+      time: timeTxt
+    });
+
+    if (k.mode === 'fuel' && k.isFullTank) {
+      const stats = getFuelStats();
+      if (stats.measuredKmL > 2) state.vehicle.actualKmPerL = Math.round(stats.measuredKmL * 10) / 10;
+    }
+
+    state.activities.unshift({
+      id: 'fuel_' + Date.now(), kind: 'fuel',
+      title: `${k.category} (${finalQty.toFixed(1)} ${unit}${tankTxt})`,
+      detail: `${gpsKmNow.toLocaleString('es-CL')} km GPS${noteText ? ' · ' + noteText : ''}`,
+      amount: amt, isIncome: false, time: timeTxt, canCaletera: false
+    });
+  } else if (k.mode === 'tag') {
+    state.activities.unshift({ id: 'tagm_' + Date.now(), kind: 'tag', title: 'TAG Manual · ' + k.tagHighway, detail: noteText || 'Ingresado manual', amount: amt, isIncome: false, time: timeTxt, canCaletera: false });
+  } else if (k.mode === 'trip') {
+    let label = 'Tarifa fija / Taxímetro físico';
+    if (k.clientId === 'street') {
+      state.streetTaxi.trips += 1;
+      state.streetTaxi.income += amt;
+    } else {
+      const c = state.clients.find(x => x.id === k.clientId);
+      if (c) {
+        label = c.name;
+        c.trips += 1;
+        if (k.tripStatus === 'pending') c.pendingDebt += amt;
+        else c.paidIncome += amt;
+      } else {
+        state.streetTaxi.trips += 1;
+        state.streetTaxi.income += amt;
+      }
+    }
+    state.activities.unshift({
+      id: 'trip_' + Date.now(), kind: 'trip', title: label,
+      detail: `${k.tripStatus === 'pending' ? 'Por cobrar' : 'Pagado'} · Registro manual`,
+      amount: amt, isIncome: true, time: timeTxt, canCaletera: false
+    });
+  }
+
+  saveState();
+  closeModal();
+  renderAll();
+  showToast('Guardado: ' + clp(amt));
+}
+
+// ============================================================
+// 11. CALCULADORA DE RENDIMIENTO (KM/L Y L/100 KM)
+// ============================================================
+function openFuelCalcModal() {
+  const fs = getFuelStats();
+  const currGps = Math.round(state.vehicle.gpsTotalKm + gpsRuntime.odoFracKm);
+  const prevKm = fs.lastFull ? fs.lastFull.gpsKm : Math.max(0, currGps - 320);
+  const partials = fs.lastFull
+    ? state.fuelLogs
+        .filter(f => (f.unit || 'L') === 'L' && !f.isFullTank && f.gpsKm > fs.lastFull.gpsKm)
+        .reduce((s, f) => s + f.liters, 0)
+    : 0;
+  const price = state.vehicle.fuelPrice || 1320;
+  const estNextAmt = Math.max(15000, Math.round((((currGps - prevKm) / Math.max(1, state.vehicle.actualKmPerL || 10)) - partials) * price));
+
+  openModal('Calculadora de Rendimiento', `
+    <div class="space-y-3">
+      <div class="tx-subcard rounded-xl p-2-5 text-xs">
+        <div class="font-bold tx-yellow-text">Control automático por Km GPS</div>
+        <div class="tx-muted mt-0-5">${fs.sampleLabel}. Calcula entre cargas llenas sumando las recargas parciales intermedias.</div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="font-bold block mb-1">Km GPS carga llena ant.</label>
+          <input id="fcPrevKm" type="number" value="${prevKm}" oninput="recalcFuelCalcPreview()" class="w-full rounded-xl px-2-5 py-2 text-xs font-bold" />
+        </div>
+        <div>
+          <label class="font-bold block mb-1">Km GPS actual (hoy)</label>
+          <input id="fcCurrKm" type="number" value="${currGps}" oninput="recalcFuelCalcPreview()" class="w-full rounded-xl px-2-5 py-2 text-xs font-bold" />
+        </div>
+        <div>
+          <label class="font-bold block mb-1">Cargas parciales (L)</label>
+          <input id="fcPartialL" type="number" step="0.5" value="${partials.toFixed(1)}" oninput="recalcFuelCalcPreview()" class="w-full rounded-xl px-2-5 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="font-bold block mb-1">Precio combustible ($/L)</label>
+          <input id="fcFuelPrice" type="number" value="${price}" oninput="recalcFuelCalcPreview()" class="w-full rounded-xl px-2-5 py-2 text-xs" />
+        </div>
+        <div class="col-span-2">
+          <label class="font-bold block mb-1">Monto nueva carga llena ($ CLP)</label>
+          <input id="fcNewAmt" type="number" step="1000" value="${estNextAmt}" oninput="recalcFuelCalcPreview()" class="w-full rounded-xl px-2-5 py-2 text-sm font-extrabold" />
+        </div>
+      </div>
+
+      <div id="fcPreviewBox" class="tx-card rounded-2xl p-3 space-y-2 border-2" style="border-color: var(--tx-yellow);"></div>
+
+      <button type="button" onclick="applyFuelCalcResult()" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-44">
+        Guardar carga llena y aplicar rendimiento
+      </button>
+
+      ${state.fuelLogs.length > 0 ? `
+        <div class="space-y-1-5 pt-1">
+          <div class="text-xs font-bold tx-muted">Últimas cargas registradas con GPS</div>
+          ${state.fuelLogs.slice(0, 4).map(f => `
+            <div class="tx-subcard rounded-xl px-2-5 py-2 flex items-center justify-between text-xs">
+              <div>
+                <div class="font-bold">${f.category} · ${f.isFullTank ? 'Tanque lleno' : 'Parcial'}</div>
+                <div class="tx-muted">${f.gpsKm.toLocaleString('es-CL')} km GPS · ${f.liters.toFixed(1)} ${f.unit || 'L'}</div>
+              </div>
+              <span class="font-extrabold tabular-nums">${clp(f.amount)}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  `);
+  recalcFuelCalcPreview();
+}
+
+function getFuelPreviewMetrics() {
+  const prevKm = parseFloat(document.getElementById('fcPrevKm')?.value) || 0;
+  const currKm = parseFloat(document.getElementById('fcCurrKm')?.value) || 0;
+  const partialL = parseFloat(document.getElementById('fcPartialL')?.value) || 0;
+  const price = Math.max(1, parseFloat(document.getElementById('fcFuelPrice')?.value) || state.vehicle.fuelPrice || 1320);
+  const newAmt = parseFloat(document.getElementById('fcNewAmt')?.value) || 0;
+
+  const dist = Math.max(0, currKm - prevKm);
+  const newL = newAmt / price;
+  const totalL = partialL + newL;
+  const kmPerL = totalL > 0 && dist > 0 ? dist / totalL : 0;
+  const lPer100 = kmPerL > 0 ? 100 / kmPerL : 0;
+  const costPerKm = kmPerL > 0 ? price / kmPerL : 0;
+  return { prevKm, currKm, dist, partialL, newAmt, newL, totalL, price, kmPerL, lPer100, costPerKm };
+}
+
+function recalcFuelCalcPreview() {
+  const box = document.getElementById('fcPreviewBox');
+  if (!box) return;
+  const r = getFuelPreviewMetrics();
+  box.innerHTML = `
+    <div class="flex items-center justify-between text-xs gap-2">
+      <span class="tx-muted">Distancia GPS recorrida:</span>
+      <span class="font-extrabold tabular-nums">${r.dist.toLocaleString('es-CL')} km (${r.totalL.toFixed(1)} L)</span>
+    </div>
+    <div class="grid grid-cols-2 gap-2 text-center pt-1">
+      <div class="tx-subcard rounded-xl p-2">
+        <div class="text-xs tx-muted">Rendimiento</div>
+        <div class="text-lg font-extrabold tx-yellow-text tabular-nums">${r.kmPerL > 0 ? r.kmPerL.toFixed(1) : '--'} km/L</div>
+      </div>
+      <div class="tx-subcard rounded-xl p-2">
+        <div class="text-xs tx-muted">Consumo c/100 km</div>
+        <div class="text-lg font-extrabold tabular-nums">${r.lPer100 > 0 ? r.lPer100.toFixed(1) : '--'} L/100</div>
+      </div>
+    </div>
+    <div class="flex items-center justify-between text-xs pt-1 border-t">
+      <span class="tx-muted">Costo combustible real:</span>
+      <span class="font-extrabold tx-green tabular-nums">${r.costPerKm > 0 ? clp(r.costPerKm) + ' / km' : '--'}</span>
+    </div>
+  `;
+}
+
+function applyFuelCalcResult() {
+  const r = getFuelPreviewMetrics();
+  if (r.kmPerL <= 1 || r.newL <= 0) {
+    showToast('Verifica los km GPS y el monto de carga');
+    return;
+  }
+  const roundedKmL = Math.round(r.kmPerL * 10) / 10;
+  state.vehicle.actualKmPerL = roundedKmL;
+  state.vehicle.fuelPrice = Math.round(r.price);
+  if (r.currKm > state.vehicle.gpsTotalKm) state.vehicle.gpsTotalKm = Math.round(r.currKm);
+
+  const catName = state.engineId === 'diesel' ? 'Diésel' : 'Bencina 93';
+  const timeTxt = 'Hoy ' + formatClock(new Date());
+  state.fuelLogs.unshift({
+    id: 'fl_' + Date.now(),
+    category: catName,
+    amount: Math.round(r.newAmt),
+    liters: Math.round(r.newL * 10) / 10,
+    pricePerUnit: Math.round(r.price),
+    gpsKm: Math.round(r.currKm),
+    isFullTank: true,
+    unit: 'L',
+    time: timeTxt
+  });
+  state.activities.unshift({
+    id: 'fuel_' + Date.now(),
+    kind: 'fuel',
+    title: `${catName} (${r.newL.toFixed(1)} L · Tanque lleno)`,
+    detail: `${Math.round(r.currKm).toLocaleString('es-CL')} km GPS · ${roundedKmL} km/L (${r.lPer100.toFixed(1)} L/100)`,
+    amount: Math.round(r.newAmt),
+    isIncome: false,
+    time: timeTxt,
+    canCaletera: false
+  });
+
+  saveState();
+  closeModal();
+  renderAll();
+  showToast(`Rendimiento actualizado: ${roundedKmL} km/L (${r.lPer100.toFixed(1)} L/100 km)`);
+}
+
+// ============================================================
+// 12. TAXÍMETRO DIGITAL GPS (CARA AL PASAJERO, AUTOMÁTICO POR GPS)
+// ============================================================
+function computeTaximeterFare() {
+  const t = state.taximeter;
+  const cfg = state.mttTariff;
+  const distSteps = Math.floor(t.meters / Math.max(50, cfg.stepMeters));
+  const waitSteps = Math.floor(t.waitSeconds / Math.max(15, cfg.stepSeconds));
+  return cfg.baseDrop + (distSteps + waitSteps) * cfg.stepAmount;
+}
+
+function openTaximeterModal() {
+  openModal('Taxímetro Digital GPS (MTT)', renderTaximeterBody());
+}
+
+function renderTaximeterBody() {
+  const t = state.taximeter;
+  const cfg = state.mttTariff;
+  const currentFare = t.running || t.meters > 0 || t.waitSeconds > 0 ? computeTaximeterFare() : 0;
+  const kmDone = (t.meters / 1000).toFixed(2);
+  const autoStateText = !t.running && currentFare === 0
+    ? 'Listo para iniciar carrera'
+    : (t.waiting ? 'GPS automático: En espera / taco (≤ 3 km/h)' : 'GPS automático: Circulando (> 3 km/h)');
+
+  return `
+    <div class="space-y-3">
+      <div class="tx-subcard rounded-2xl p-4 text-center border-2" style="border-color: var(--tx-yellow);">
+        <div class="text-xs tx-muted">Tarifa oficial MTT (editable en Mi Taxi)</div>
+        <div class="text-4xl font-extrabold tabular-nums tx-yellow-text mt-1">${clp(currentFare)}</div>
+        <div class="mt-2 inline-block px-3 py-1 rounded-full text-xs font-bold ${t.waiting ? 'tx-badge-warn' : t.running ? 'tx-badge-ok' : 'tx-btn-neutral'}">
+          ${autoStateText}
+        </div>
+        <div class="grid grid-cols-2 gap-2 mt-3 pt-2 border-t text-xs">
+          <div><span class="tx-muted block">Distancia GPS</span><strong class="text-sm tabular-nums">${kmDone} km</strong></div>
+          <div><span class="tx-muted block">Tiempo de espera</span><strong class="text-sm tabular-nums">${fmtStopwatch(t.waitSeconds)}</strong></div>
+        </div>
+      </div>
+
+      ${(!t.running && currentFare === 0) ? `
+        <button type="button" onclick="startTaximeter()" class="w-full tx-btn-yellow py-3-5 rounded-2xl text-sm font-extrabold min-h-50">
+          Iniciar Carrera (Bajada ${clp(cfg.baseDrop)})
+        </button>
+      ` : `
+        <button type="button" onclick="finishTaximeterTrip()" class="w-full tx-badge-err py-3-5 rounded-2xl text-sm font-extrabold min-h-50">
+          Detener y Sumar Carrera (${clp(currentFare)})
+        </button>
+      `}
+
+      ${gpsRuntime.status === 'insecure' ? `
+        <div class="tx-badge-warn rounded-xl p-2-5 text-xs">
+          GPS real bloqueado en archivos locales (file://). Para probarlo en movimiento abre esta app por HTTPS o activa "Modo prueba en casa" en Mi Taxi.
+        </div>
+      ` : ''}
+
+      ${state.devSimMode ? `
+        <div class="tx-subcard rounded-xl p-2-5 space-y-2">
+          <div class="text-xs font-bold tx-muted">Modo prueba en casa (simular GPS sin mover el auto):</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="simTaximeterStep(200, 0)" class="tx-btn-neutral py-2 rounded-xl text-xs font-bold">+200 m (+${clp(cfg.stepAmount)})</button>
+            <button type="button" onclick="simTaximeterStep(1000, 0)" class="tx-btn-neutral py-2 rounded-xl text-xs font-bold">+1 km</button>
+            <button type="button" onclick="simTaximeterStep(0, 60)" class="tx-btn-neutral py-2 rounded-xl text-xs font-bold">+60 seg espera</button>
+            <button type="button" onclick="toggleTaximeterWait()" class="tx-btn-neutral py-2 rounded-xl text-xs font-bold">
+              ${t.waiting ? 'Simular avance' : 'Simular taco'}
+            </button>
+          </div>
+          ${currentFare > 0 ? `
+            <button type="button" onclick="resetTaximeter()" class="w-full tx-btn-neutral py-1-5 rounded-xl text-xs font-bold">Reiniciar en $0 (solo prueba)</button>
+          ` : ''}
+        </div>
+      ` : ''}
+
+      <div class="text-xs tx-muted">
+        Al detener el taxímetro, la carrera se suma automáticamente a tus ingresos de Taxímetro y actualiza tus kilómetros GPS.
+      </div>
+    </div>
+  `;
+}
+
+function startTaximeter() {
+  state.taximeter.running = true;
+  state.taximeter.waiting = (gpsRuntime.status === 'watching' && gpsRuntime.lastSpeedKmh <= 3);
+  if (state.taximeter.fare === 0) state.taximeter.fare = state.mttTariff.baseDrop;
+  startRealGps();
+  requestWakeLock();
+  saveState();
+  renderAll();
+  document.getElementById('modalBody').innerHTML = renderTaximeterBody();
+}
+
+function toggleTaximeterWait() {
+  state.taximeter.waiting = !state.taximeter.waiting;
+  document.getElementById('modalBody').innerHTML = renderTaximeterBody();
+}
+
+function simTaximeterStep(meters, waitSec) {
+  if (!state.taximeter.running) state.taximeter.running = true;
+  state.taximeter.meters += meters;
+  state.taximeter.waitSeconds += waitSec;
+  saveState();
+  document.getElementById('modalBody').innerHTML = renderTaximeterBody();
+}
+
+function resetTaximeter() {
+  state.taximeter = { running: false, waiting: false, meters: 0, waitSeconds: 0, elapsedSeconds: 0, fare: 0 };
+  if (!state.shift.active) releaseWakeLock();
+  saveState();
+  renderAll();
+  document.getElementById('modalBody').innerHTML = renderTaximeterBody();
+}
+
+function finishTaximeterTrip() {
+  const fare = computeTaximeterFare();
+  const km = Math.round((state.taximeter.meters / 1000) * 10) / 10;
+  state.streetTaxi.trips += 1;
+  state.streetTaxi.income += fare;
+  state.streetTaxi.km += km;
+  if (gpsRuntime.status !== 'watching') {
+    state.shift.km += km;
+    state.vehicle.gpsTotalKm += Math.round(km);
+    state.vehicle.odometer += Math.round(km);
+  }
+  state.activities.unshift({
+    id: 'tm_' + Date.now(), kind: 'trip', title: 'Taxímetro Digital GPS',
+    detail: `${km.toFixed(1)} km GPS · ${fmtStopwatch(state.taximeter.waitSeconds)} espera (auto)`,
+    amount: fare, isIncome: true, time: 'Hoy ' + formatClock(new Date()), canCaletera: false
+  });
+  state.taximeter = { running: false, waiting: false, meters: 0, waitSeconds: 0, elapsedSeconds: 0, fare: 0 };
+  if (!state.shift.active) releaseWakeLock();
+  saveState();
+  closeModal();
+  renderAll();
+  showToast('Carrera sumada automáticamente: ' + clp(fare));
+}
+
+// ============================================================
+// 13. COTIZADOR DE VIAJE (CON WAZE Y GOOGLE MAPS REALES)
+// ============================================================
+function computeQuoteNumbers() {
+  const q = state.quoteState;
+  const m = getFullCostModel();
+
+  const emptyPickupKm = q.hasPickup ? (Number(q.pickupKm) || 0) : 0;
+  const emptyPickupTag = (q.hasPickup && q.routeMode === 'highway') ? (Number(q.pickupTag) || 0) : 0;
+  const passengerKm = Number(q.tripKm) || 0;
+  const returnEmptyKm = q.returnEmpty ? passengerKm : 0;
+
+  let highwayTagMain = 0;
+  const preset = DEST_PRESETS[q.destPreset];
+  if (preset && Math.abs(passengerKm - preset.km) < 2) {
+    highwayTagMain = preset.tag[q.timeSlot] || preset.tag.tbp;
+  } else {
+    const ratePerKm = q.timeSlot === 'tbfp' ? 125 : q.timeSlot === 'tbp' ? 225 : 280;
+    highwayTagMain = Math.round(passengerKm * ratePerKm);
+  }
+  const highwayTagReturn = (q.returnEmpty && q.routeMode === 'highway') ? Math.round(highwayTagMain * 0.85) : 0;
+
+  const totalKmHighway = emptyPickupKm + passengerKm + returnEmptyKm;
+  const totalTagHighway = emptyPickupTag + highwayTagMain + highwayTagReturn;
+
+  const totalKmStreet = Math.round((emptyPickupKm + passengerKm + returnEmptyKm) * 1.14 * 10) / 10;
+  const baseKmCost = m.energyPerKm + m.wearPerKm + m.deprPerKm + m.minorPerKm + m.papersPerKm;
+  const highwayCost = Math.round(totalKmHighway * baseKmCost + totalTagHighway);
+  const streetCost = Math.round(totalKmStreet * baseKmCost);
+
+  const selectedCost = q.routeMode === 'highway' ? highwayCost : streetCost;
+  const margin = 1 + (Number(q.marginPct) || 45) / 100;
+  const selectedSuggested = Math.round(selectedCost * margin);
+  const highwaySuggested = Math.round(highwayCost * margin);
+  const streetSuggested = Math.round(streetCost * margin);
+
+  const safePassengerKm = Math.max(1, passengerKm);
+  return {
+    emptyPickupKm, emptyPickupTag, passengerKm, returnEmptyKm,
+    highwayTagMain, totalTagHighway, totalKmHighway, totalKmStreet,
+    highwayCost, streetCost, selectedCost, selectedSuggested,
+    highwaySuggested, streetSuggested,
+    breakEvenPerPaidKm: selectedCost / safePassengerKm,
+    suggestedPerPaidKm: selectedSuggested / safePassengerKm
+  };
+}
+
+function openQuoteModal() {
+  const q = state.quoteState;
+  const originBaseLabel = state.baseAddress ? `Mi Base (${state.baseAddress})` : 'Mi Base guardada';
+
+  openModal('Cotizar Viaje', `
+    <div class="space-y-3">
+      <div class="space-y-1">
+        <label class="font-bold block">Punto A (Origen)</label>
+        <select id="qOriginMode" onchange="updateQuoteFromForm()" class="w-full rounded-xl px-3 py-2 text-xs">
+          <option value="gps" ${q.originMode === 'gps' ? 'selected' : ''}>Mi ubicación actual (GPS en vivo)</option>
+          <option value="base" ${q.originMode === 'base' ? 'selected' : ''}>${originBaseLabel}</option>
+          <option value="custom" ${q.originMode === 'custom' ? 'selected' : ''}>Otro origen (viaje programado)</option>
+        </select>
+        <input id="qCustomOrigin" type="text" value="${q.customOrigin}" oninput="updateQuoteFromForm()" placeholder="Escribe dirección de origen" class="${q.originMode === 'custom' ? '' : 'hidden'} w-full rounded-xl px-3 py-2 text-xs mt-1" />
+      </div>
+
+      <div class="tx-subcard rounded-xl p-2-5 space-y-2">
+        <label class="flex items-center justify-between gap-2 font-bold">
+          <span>¿Ir a buscar al cliente a otro punto?</span>
+          <input id="qHasPickup" type="checkbox" ${q.hasPickup ? 'checked' : ''} onchange="updateQuoteFromForm()" />
+        </label>
+        <div id="qPickupFields" class="${q.hasPickup ? 'grid grid-cols-3 gap-2' : 'hidden'}">
+          <div class="col-span-3">
+            <input id="qPickupPlace" type="text" value="${q.pickupPlace}" oninput="updateQuoteFromForm()" placeholder="Dirección recogida" class="w-full rounded-lg px-2-5 py-1-5 text-xs" />
+          </div>
+          <div class="col-span-2">
+            <label class="tx-muted block">Km en vacío</label>
+            <input id="qPickupKm" type="number" step="0.5" min="0" value="${q.pickupKm}" oninput="updateQuoteFromForm()" class="w-full rounded-lg px-2-5 py-1-5 text-xs" />
+          </div>
+          <div>
+            <label class="tx-muted block">TAG vacío ($)</label>
+            <input id="qPickupTag" type="number" step="100" min="0" value="${q.pickupTag}" oninput="updateQuoteFromForm()" class="w-full rounded-lg px-2-5 py-1-5 text-xs" />
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-1-5">
+        <label class="font-bold block">Punto B (Destino)</label>
+        <div class="flex flex-wrap gap-1-5">
+          ${Object.entries(DEST_PRESETS).map(([id, d]) => `
+            <button type="button" onclick="applyDestPreset('${id}')" class="px-2-5 py-1-5 rounded-lg text-xs font-bold ${q.destPreset === id ? 'tx-btn-yellow' : 'tx-btn-neutral'}">${d.label}</button>
+          `).join('')}
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="tx-muted block">Destino</label>
+            <input id="qDestLabel" type="text" value="${q.destLabel}" oninput="updateQuoteFromForm()" class="w-full rounded-lg px-2-5 py-1-5 text-xs" />
+          </div>
+          <div>
+            <label class="tx-muted block">Km viaje</label>
+            <input id="qTripKm" type="number" step="0.5" min="1" value="${q.tripKm}" oninput="updateQuoteFromForm()" class="w-full rounded-lg px-2-5 py-1-5 text-xs" />
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="font-bold block mb-1">Franja TAG</label>
+          <select id="qTimeSlot" onchange="updateQuoteFromForm()" class="w-full rounded-xl px-2-5 py-2 text-xs">
+            <option value="tbfp" ${q.timeSlot === 'tbfp' ? 'selected' : ''}>Fuera Punta (TBFP)</option>
+            <option value="tbp" ${q.timeSlot === 'tbp' ? 'selected' : ''}>Hora Punta (TBP)</option>
+            <option value="ts" ${q.timeSlot === 'ts' ? 'selected' : ''}>Saturación (TS)</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold block mb-1">Ruta</label>
+          <select id="qRouteMode" onchange="updateQuoteFromForm()" class="w-full rounded-xl px-2-5 py-2 text-xs">
+            <option value="highway" ${q.routeMode === 'highway' ? 'selected' : ''}>Autopista (con TAG)</option>
+            <option value="street" ${q.routeMode === 'street' ? 'selected' : ''}>Calles (sin TAG)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tx-subcard rounded-xl p-2-5 space-y-2">
+        <label class="flex items-center justify-between gap-2 font-bold">
+          <span>¿Vuelves vacío sin pasajero?</span>
+          <input id="qReturnEmpty" type="checkbox" ${q.returnEmpty ? 'checked' : ''} onchange="updateQuoteFromForm()" />
+        </label>
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold">Margen de ganancia: <span id="qMarginLabel">${q.marginPct}%</span></span>
+          <input id="qMarginPct" type="range" min="20" max="85" step="5" value="${q.marginPct}" oninput="updateQuoteFromForm()" class="w-32" />
+        </div>
+      </div>
+
+      <div id="quoteResultsBox" class="space-y-2"></div>
+
+      <div class="space-y-2 pt-1">
+        <select id="qClientId" onchange="updateQuoteFromForm()" class="w-full rounded-xl px-3 py-2 text-xs">
+          ${state.clients.map(c => `<option value="${c.id}" ${q.clientId === c.id ? 'selected' : ''}>Cliente: ${c.name}</option>`).join('')}
+          <option value="street" ${q.clientId === 'street' ? 'selected' : ''}>Tarifa fija / Calle</option>
+        </select>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="launchNavApp('Waze')" class="tx-btn-neutral py-2-5 rounded-xl text-xs font-bold min-h-42">Abrir en Waze</button>
+          <button type="button" onclick="launchNavApp('Google Maps')" class="tx-btn-neutral py-2-5 rounded-xl text-xs font-bold min-h-42">Abrir en Maps</button>
+        </div>
+        <button type="button" onclick="saveQuotedTrip()" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-44">
+          Guardar como viaje realizado
+        </button>
+      </div>
+    </div>
+  `);
+  renderQuoteResults();
+}
+
+function openQuoteForClient(clientId) {
+  const c = state.clients.find(x => x.id === clientId);
+  state.quoteState.clientId = clientId || 'street';
+  if (c) {
+    state.quoteState.hasPickup = true;
+    const parts = (c.route || '').split('↔');
+    if (parts[0]) state.quoteState.pickupPlace = parts[0].trim();
+    if (parts[1]) state.quoteState.destLabel = parts[1].trim();
+  }
+  openQuoteModal();
+}
+
+function applyDestPreset(id) {
+  const d = DEST_PRESETS[id];
+  if (!d) return;
+  state.quoteState.destPreset = id;
+  state.quoteState.destLabel = d.label;
+  state.quoteState.tripKm = d.km;
+  state.quoteState.highwayMin = d.hMin;
+  state.quoteState.streetMin = d.sMin;
+  openQuoteModal();
+}
+
+function updateQuoteFromForm() {
+  const q = state.quoteState;
+  q.originMode = document.getElementById('qOriginMode').value;
+  q.customOrigin = document.getElementById('qCustomOrigin').value;
+  document.getElementById('qCustomOrigin').classList.toggle('hidden', q.originMode !== 'custom');
+
+  q.hasPickup = document.getElementById('qHasPickup').checked;
+  document.getElementById('qPickupFields').className = q.hasPickup ? 'grid grid-cols-3 gap-2' : 'hidden';
+  q.pickupPlace = document.getElementById('qPickupPlace').value;
+  q.pickupKm = parseFloat(document.getElementById('qPickupKm').value) || 0;
+  q.pickupTag = parseFloat(document.getElementById('qPickupTag').value) || 0;
+
+  q.destLabel = document.getElementById('qDestLabel').value;
+  q.tripKm = parseFloat(document.getElementById('qTripKm').value) || 1;
+  q.timeSlot = document.getElementById('qTimeSlot').value;
+  q.routeMode = document.getElementById('qRouteMode').value;
+  q.returnEmpty = document.getElementById('qReturnEmpty').checked;
+  q.marginPct = parseInt(document.getElementById('qMarginPct').value, 10) || 45;
+  q.clientId = document.getElementById('qClientId').value;
+  document.getElementById('qMarginLabel').textContent = q.marginPct + '%';
+
+  renderQuoteResults();
+}
+
+function renderQuoteResults() {
+  const box = document.getElementById('quoteResultsBox');
+  if (!box) return;
+  const q = state.quoteState;
+  const r = computeQuoteNumbers();
+
+  box.innerHTML = `
+    <div class="rounded-xl p-3 tx-badge-yellow space-y-1-5">
+      <div class="flex justify-between items-center gap-2">
+        <span class="font-bold">Mínimo para empatar:</span>
+        <span class="font-extrabold tabular-nums">${clp(r.selectedCost)} (${clp(r.breakEvenPerPaidKm)}/km)</span>
+      </div>
+      <div class="flex justify-between items-center gap-2">
+        <span class="font-extrabold text-sm">Tarifa rentable sugerida:</span>
+        <span class="font-extrabold text-base tabular-nums">${clp(r.selectedSuggested)} (${clp(r.suggestedPerPaidKm)}/km)</span>
+      </div>
+      <div class="text-xs">
+        TAG tramo: ${clp(r.highwayTagMain)}${q.hasPickup ? ` + ${clp(r.emptyPickupTag)} recogida` : ''}${q.returnEmpty ? ' + vuelta' : ''}
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 text-xs">
+      <div class="tx-subcard rounded-xl p-2-5 ${q.routeMode === 'highway' ? 'border-2' : ''}" style="${q.routeMode === 'highway' ? 'border-color: var(--tx-yellow);' : ''}">
+        <div class="font-extrabold">Por Autopista</div>
+        <div class="tx-muted">${q.highwayMin} min · TAG ${clp(r.totalTagHighway)}</div>
+        <div class="font-extrabold mt-0-5">Cobrar ${clp(r.highwaySuggested)}</div>
+      </div>
+      <div class="tx-subcard rounded-xl p-2-5 ${q.routeMode === 'street' ? 'border-2' : ''}" style="${q.routeMode === 'street' ? 'border-color: var(--tx-yellow);' : ''}">
+        <div class="font-extrabold">Por Calles</div>
+        <div class="tx-muted">${q.streetMin} min · TAG $0</div>
+        <div class="font-extrabold mt-0-5">Cobrar ${clp(r.streetSuggested)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function launchNavApp(appName) {
+  const q = state.quoteState;
+  const dest = (q.destLabel || 'Santiago, Chile') + (String(q.destLabel || '').toLowerCase().includes('santiago') ? '' : ', Santiago, Chile');
+  const encoded = encodeURIComponent(dest);
+  let url = '';
+  if (appName === 'Waze') {
+    url = 'https://waze.com/ul?q=' + encoded + '&navigate=yes';
+  } else {
+    url = 'https://www.google.com/maps/dir/?api=1&destination=' + encoded + '&travelmode=driving';
+  }
+  try {
+    window.open(url, '_blank', 'noopener');
+  } catch (err) {
+    // fallback silencioso
+  }
+  showToast(`Abriendo ${appName} hacia ${q.destLabel}`);
+}
+
+function saveQuotedTrip() {
+  const q = state.quoteState;
+  const r = computeQuoteNumbers();
+  const kmUsed = q.routeMode === 'highway' ? r.totalKmHighway : r.totalKmStreet;
+  state.shift.km += kmUsed;
+  state.vehicle.gpsTotalKm += Math.round(kmUsed);
+  state.vehicle.odometer += Math.round(kmUsed);
+
+  let label = 'Tarifa fija / Calle';
+  if (q.clientId === 'street') {
+    state.streetTaxi.trips += 1;
+    state.streetTaxi.income += r.selectedSuggested;
+    state.streetTaxi.km += Math.round(kmUsed);
+  } else {
+    const c = state.clients.find(x => x.id === q.clientId);
+    if (c) { label = c.name; c.trips += 1; c.paidIncome += r.selectedSuggested; c.totalKm += Math.round(kmUsed); }
+    else { state.streetTaxi.trips += 1; state.streetTaxi.income += r.selectedSuggested; state.streetTaxi.km += Math.round(kmUsed); }
+  }
+  state.activities.unshift({
+    id: 'trip_' + Date.now(), kind: 'trip', title: `${label} (${q.destLabel})`,
+    detail: `Cotizado · ${kmUsed.toFixed(1)} km`, amount: r.selectedSuggested, isIncome: true, time: 'Hoy ' + formatClock(new Date()), canCaletera: false
+  });
+  saveState();
+  closeModal();
+  renderAll();
+  showToast(`Viaje guardado (${clp(r.selectedSuggested)})`);
+}
+
+// ============================================================
+// 14. TURNO, MODALES, MI TAXI Y EXPORTACIÓN CSV
+// ============================================================
+function toggleShift() {
+  state.shift.active = !state.shift.active;
+  if (state.shift.active) {
+    startRealGps();
+    requestWakeLock();
+    showToast('Turno iniciado · GPS activo');
+  } else {
+    state.shift.isRolling = false;
+    if (!state.taximeter.running) {
+      stopRealGps();
+      releaseWakeLock();
+    }
+    showToast('Turno detenido y guardado');
+  }
+  saveState();
+  renderAll();
+}
+
+function toggleRollingState() {
+  if (!state.shift.active) state.shift.active = true;
+  state.shift.isRolling = !state.shift.isRolling;
+  saveState();
+  renderAll();
+  showToast(state.shift.isRolling ? 'Simulado: Circulando' : 'Simulado: En taco');
+}
+
+function removeCaleteraTag(id) {
+  const act = state.activities.find(a => a.id === id);
+  if (!act) return;
+  state.activities = state.activities.filter(a => a.id !== id);
+  saveState();
+  renderAll();
+  showToast('TAG quitado (caletera): ' + clp(act.amount));
+}
+
+function deleteActivity(id) {
+  state.activities = state.activities.filter(a => a.id !== id);
+  saveState();
+  renderAll();
+}
+
+function setClientFilter(f) { state.clientFilter = f; renderPhone(); }
+function setSummaryPeriod(p) { state.summaryPeriod = p; renderPhone(); }
+function togglePartHistory(id) { state.expandedPartHistory[id] = !state.expandedPartHistory[id]; renderPhone(); }
+
+function markClientPaid(id) {
+  const c = state.clients.find(x => x.id === id);
+  if (!c || c.pendingDebt <= 0) return;
+  const paid = c.pendingDebt;
+  c.paidIncome += paid;
+  c.pendingDebt = 0;
+  saveState();
+  renderAll();
+  showToast('Cobro registrado: ' + clp(paid));
+}
+
+function openModal(title, html) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalOverlay').classList.remove('hidden');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+function onOverlayClick(ev) {
+  if (ev && ev.target && ev.target.id === 'modalOverlay') closeModal();
+}
+
+function openNewClientModal() {
+  openModal('Nuevo Cliente Habitual', `
+    <div class="space-y-2-5">
+      <div><label class="font-bold block mb-1">Nombre</label><input id="ncName" type="text" placeholder="Ej: Sra. Ximena R." class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div><label class="font-bold block mb-1">Teléfono</label><input id="ncPhone" type="text" placeholder="+56 9 ..." class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div><label class="font-bold block mb-1">Ruta habitual</label><input id="ncRoute" type="text" placeholder="Ej: La Reina ↔ Aeropuerto" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div><label class="font-bold block mb-1">Tarifa referencial ($ CLP)</label><input id="ncFare" type="number" value="28000" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <button onclick="saveNewClient()" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-44">Guardar cliente</button>
+    </div>
+  `);
+}
+
+function saveNewClient() {
+  const name = document.getElementById('ncName').value.trim();
+  if (!name) return;
+  state.clients.unshift({
+    id: 'c_' + Date.now(), name,
+    phone: document.getElementById('ncPhone').value || '+56 9 sin número',
+    route: document.getElementById('ncRoute').value || 'Santiago',
+    refFare: parseInt(document.getElementById('ncFare').value, 10) || 15000,
+    trips: 0, paidIncome: 0, pendingDebt: 0, totalKm: 0
+  });
+  saveState();
+  closeModal();
+  renderAll();
+  showToast('Cliente agregado: ' + name);
+}
+
+function openOdometerModal() {
+  openModal('Ajustar Odómetro del Tablero', `
+    <div class="space-y-3">
+      <div>
+        <label class="font-bold block mb-1">Kilometraje del tablero (odómetro)</label>
+        <input id="odoInput" type="number" value="${state.vehicle.odometer}" class="w-full rounded-xl px-3 py-2 text-base font-extrabold" />
+      </div>
+      <div>
+        <label class="font-bold block mb-1">Km acumulados por GPS</label>
+        <input id="gpsInput" type="number" value="${Math.round(state.vehicle.gpsTotalKm + gpsRuntime.odoFracKm)}" class="w-full rounded-xl px-3 py-2 text-base font-extrabold" />
+      </div>
+      <button onclick="saveOdometer()" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-44">Guardar kilometrajes</button>
+    </div>
+  `);
+}
+
+function saveOdometer() {
+  const o = parseInt(document.getElementById('odoInput').value, 10);
+  const g = parseInt(document.getElementById('gpsInput').value, 10);
+  if (o >= 0) state.vehicle.odometer = o;
+  if (g >= 0) {
+    state.vehicle.gpsTotalKm = g;
+    gpsRuntime.odoFracKm = 0;
+  }
+  saveState();
+  closeModal();
+  renderAll();
+  showToast('Kilometrajes actualizados');
+}
+
+function openOilModal() {
+  openModal('Registrar Cambio de Aceite', `
+    <div class="space-y-2-5">
+      <div><label class="font-bold block mb-1">Kilometraje del cambio</label><input id="oilKm" type="number" value="${state.vehicle.odometer}" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div><label class="font-bold block mb-1">Cada cuántos km toca (ej. 10.000)</label><input id="oilInt" type="number" value="${state.oil.intervalKm}" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div><label class="font-bold block mb-1">Aceite y filtro</label><input id="oilBrand" type="text" value="${state.oil.lastBrand}" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div><label class="font-bold block mb-1">Costo ($ CLP)</label><input id="oilCost" type="number" value="${state.oil.lastCost}" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <button onclick="saveOilChange()" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-44">Guardar cambio de aceite</button>
+    </div>
+  `);
+}
+
+function saveOilChange() {
+  state.oil.lastKm = parseInt(document.getElementById('oilKm').value, 10) || state.vehicle.odometer;
+  state.oil.intervalKm = parseInt(document.getElementById('oilInt').value, 10) || 10000;
+  state.oil.lastBrand = document.getElementById('oilBrand').value || 'Sintético + filtro';
+  state.oil.lastCost = parseInt(document.getElementById('oilCost').value, 10) || 56000;
+  saveState();
+  closeModal();
+  renderAll();
+  showToast('Cambio de aceite registrado');
+}
+
+function openPartChangeModal(partId) {
+  const p = state.parts.find(x => x.id === partId);
+  if (!p) return;
+  openModal('Cambio: ' + p.name, `
+    <div class="space-y-2-5">
+      <div><label class="font-bold block mb-1">Marca / Repuesto</label><input id="pcBrand" type="text" value="${p.brand}" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div>
+        <label class="font-bold block mb-1">Calidad</label>
+        <select id="pcQuality" class="w-full rounded-xl px-3 py-2 text-xs">
+          <option value="Económica" ${p.quality==='Económica'?'selected':''}>Económica</option>
+          <option value="Intermedia" ${p.quality==='Intermedia'?'selected':''}>Intermedia</option>
+          <option value="Alta" ${p.quality==='Alta'?'selected':''}>Alta / Original</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="font-bold block mb-1">Precio ($ CLP)</label><input id="pcCost" type="number" value="${p.cost}" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+        <div><label class="font-bold block mb-1">Duración est. (km)</label><input id="pcLife" type="number" value="${p.estLifeKm}" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      </div>
+      <button onclick="savePartChange('${partId}')" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-44">Guardar repuesto</button>
+    </div>
+  `);
+}
+
+function savePartChange(partId) {
+  const p = state.parts.find(x => x.id === partId);
+  if (!p) return;
+  p.history.push({ brand: p.brand, quality: p.quality, cost: p.cost, actualKm: Math.max(5000, state.vehicle.odometer - p.installedKm) });
+  p.brand = document.getElementById('pcBrand').value || p.brand;
+  p.quality = document.getElementById('pcQuality').value;
+  p.cost = parseInt(document.getElementById('pcCost').value, 10) || p.cost;
+  p.estLifeKm = parseInt(document.getElementById('pcLife').value, 10) || p.estLifeKm;
+  p.installedKm = state.vehicle.odometer;
+  saveState();
+  closeModal();
+  renderAll();
+  showToast('Repuesto actualizado: ' + p.brand);
+}
+
+function openRepairModal() {
+  openModal('Reparación Mayor / Taller', `
+    <div class="space-y-2-5">
+      <div><label class="font-bold block mb-1">Trabajo realizado</label><input id="repTitle" type="text" placeholder="Ej: Cambio amortiguadores" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div><label class="font-bold block mb-1">Taller</label><input id="repWork" type="text" placeholder="Ej: Taller Av. Matta" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div><label class="font-bold block mb-1">Monto ($ CLP)</label><input id="repAmt" type="number" value="" placeholder="Ingresa monto" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <button onclick="saveRepair()" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-44">Guardar</button>
+    </div>
+  `);
+}
+
+function saveRepair() {
+  const title = document.getElementById('repTitle').value.trim();
+  const amt = parseInt(document.getElementById('repAmt').value, 10) || 0;
+  if (!title || amt <= 0) return;
+  state.majorRepairs.unshift({ id: 'r_' + Date.now(), title, workshop: document.getElementById('repWork').value || 'Taller', amount: amt, km: state.vehicle.odometer, date: 'Hoy' });
+  saveState();
+  closeModal();
+  renderAll();
+  showToast('Reparación guardada');
+}
+
+function docStatusLabel(st) {
+  return st === 'err' ? 'Vencido' : st === 'warn' ? 'Próximo' : 'Al día';
+}
+function docStatusBadge(st) {
+  return st === 'err' ? 'tx-badge-err' : st === 'warn' ? 'tx-badge-warn' : 'tx-badge-ok';
+}
+
+function openAddCustomPartModal() {
+  openModal('Agregar Mantención / Repuesto', `
+    <div class="space-y-2-5">
+      <div><label class="font-bold block mb-1">Nombre del ítem</label><input id="cpName" type="text" placeholder="Ej: Cambio bujías / Filtro aire" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div><label class="font-bold block mb-1">Marca o detalle</label><input id="cpBrand" type="text" placeholder="Ej: NGK / Original" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div>
+        <label class="font-bold block mb-1">Calidad</label>
+        <select id="cpQuality" class="w-full rounded-xl px-3 py-2 text-xs">
+          <option value="Económica">Económica</option>
+          <option value="Intermedia" selected>Intermedia</option>
+          <option value="Alta">Alta / Original</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="font-bold block mb-1">Costo ($ CLP)</label><input id="cpCost" type="number" placeholder="Ej: 25000" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+        <div><label class="font-bold block mb-1">Cada cuántos km</label><input id="cpLife" type="number" value="20000" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      </div>
+      <button onclick="saveCustomPart()" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-44">Agregar al vehículo</button>
+    </div>
+  `);
+}
+
+function saveCustomPart() {
+  const name = document.getElementById('cpName').value.trim();
+  const cost = parseInt(document.getElementById('cpCost').value, 10) || 0;
+  const life = parseInt(document.getElementById('cpLife').value, 10) || 20000;
+  if (!name || cost <= 0) return;
+  state.parts.push({
+    id: 'cp_' + Date.now(), name,
+    brand: document.getElementById('cpBrand').value.trim() || 'Estándar',
+    quality: document.getElementById('cpQuality').value,
+    cost, estLifeKm: life, installedKm: state.vehicle.odometer, history: []
+  });
+  saveState();
+  closeModal();
+  renderAll();
+  showToast('Agregado a mantenciones: ' + name);
+}
+
+function openAddStockModal() {
+  openModal('Anotar Repuesto Comprado (Stock)', `
+    <div class="space-y-2-5">
+      <div><label class="font-bold block mb-1">Repuesto comprado</label><input id="stName" type="text" placeholder="Ej: Filtro de aire / Ampolletas" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div><label class="font-bold block mb-1">Nota</label><input id="stNote" type="text" placeholder="Ej: Guardado para próximo cambio" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <div><label class="font-bold block mb-1">Costo ($ CLP)</label><input id="stCost" type="number" placeholder="Ingresa monto" class="w-full rounded-xl px-3 py-2 text-xs" /></div>
+      <button onclick="saveStockItem()" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-44">Guardar en stock</button>
+    </div>
+  `);
+}
+
+function saveStockItem() {
+  const name = document.getElementById('stName').value.trim();
+  const cost = parseInt(document.getElementById('stCost').value, 10) || 0;
+  if (!name) return;
+  state.spareStock.unshift({
+    id: 'st_' + Date.now(), name,
+    note: document.getElementById('stNote').value.trim() || 'En reserva',
+    cost, date: 'Hoy'
+  });
+  saveState();
+  closeModal();
+  renderAll();
+  showToast('Repuesto guardado en stock');
+}
+
+function markStockInstalled(id) {
+  const item = state.spareStock.find(x => x.id === id);
+  state.spareStock = state.spareStock.filter(x => x.id !== id);
+  saveState();
+  renderAll();
+  if (item) showToast(item.name + ' marcado como instalado');
+}
+
+function toggleConfigSection(sec) {
+  state.configSections[sec] = !state.configSections[sec];
+  const el = document.getElementById('cfgSec_' + sec);
+  const arrow = document.getElementById('cfgArrow_' + sec);
+  if (el) el.classList.toggle('hidden', !state.configSections[sec]);
+  if (arrow) arrow.textContent = state.configSections[sec] ? 'Ocultar' : 'Editar';
+}
+
+function toggleCommercialInsField() {
+  const chk = document.getElementById('docInsEnabled');
+  const box = document.getElementById('docInsDetails');
+  if (chk && box) box.classList.toggle('hidden', !chk.checked);
+}
+
+function toggleDevSimMode(checked) {
+  state.devSimMode = !!checked;
+  saveState();
+  showToast(state.devSimMode ? 'Modo prueba en casa activado' : 'Modo prueba en casa desactivado');
+}
+
+function openVehicleConfigModal(focusSection) {
+  if (focusSection && state.configSections[focusSection] !== undefined) {
+    Object.keys(state.configSections).forEach(k => { state.configSections[k] = (k === focusSection); });
+  }
+  const v = state.vehicle;
+  const d = state.documents;
+  const rev = getRevisionMonths(v.plate);
+  const legal = getLegalYearsLeft(v.year);
+  const sec = state.configSections;
+
+  openModal('Mi Taxi · Ficha, Papeles y Tarifas', `
+    <div class="space-y-3">
+      <div>
+        <label class="font-bold block mb-1">Tecnología del vehículo (5 opciones)</label>
+        <div class="flex flex-wrap gap-1-5">
+          ${Object.values(ENGINE_PRESETS).map(e => `
+            <button type="button" onclick="selectEngine('${e.id}', true); openVehicleConfigModal();" class="px-2-5 py-1-5 rounded-xl text-xs font-bold ${state.engineId === e.id ? 'tx-btn-yellow' : 'tx-btn-neutral'}">${e.shortLabel}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="font-bold block mb-1">Marca</label><input id="cfgBrand" type="text" value="${v.brand}" class="w-full rounded-lg px-2-5 py-1-5 text-xs" /></div>
+        <div><label class="font-bold block mb-1">Modelo</label><input id="cfgModel" type="text" value="${v.model}" class="w-full rounded-lg px-2-5 py-1-5 text-xs" /></div>
+        <div><label class="font-bold block mb-1">Año (${legal.left} años RM)</label><input id="cfgYear" type="number" value="${v.year}" class="w-full rounded-lg px-2-5 py-1-5 text-xs" /></div>
+        <div><label class="font-bold block mb-1">Motor</label><input id="cfgDisp" type="text" value="${v.displacement}" class="w-full rounded-lg px-2-5 py-1-5 text-xs" /></div>
+        <div><label class="font-bold block mb-1">Patente (RT: ${rev.months})</label><input id="cfgPlate" type="text" value="${v.plate}" class="w-full rounded-lg px-2-5 py-1-5 text-xs uppercase" /></div>
+        <div><label class="font-bold block mb-1">Odómetro (km)</label><input id="cfgOdo" type="number" value="${v.odometer}" class="w-full rounded-lg px-2-5 py-1-5 text-xs" /></div>
+      </div>
+
+      <!-- Papeles del taxi -->
+      <div class="tx-subcard rounded-xl p-2-5 space-y-2">
+        <button type="button" onclick="toggleConfigSection('docs')" class="w-full flex items-center justify-between text-left font-bold">
+          <span>Papeles del taxi (pagos y vencimientos)</span>
+          <span id="cfgArrow_docs" class="tx-yellow-text text-xs">${sec.docs ? 'Ocultar' : 'Editar'}</span>
+        </button>
+        <div id="cfgSec_docs" class="space-y-2-5 pt-1 ${sec.docs ? '' : 'hidden'}">
+          <div class="tx-card rounded-xl p-2-5 space-y-1-5">
+            <div class="font-bold">Revisión Técnica Clase A (cada 6 meses)</div>
+            <div class="tx-muted">Ref. Santiago: $14.800 a $23.250 por visita · Toca ${rev.months}</div>
+            <div class="grid grid-cols-3 gap-1-5">
+              <div><label class="tx-muted block">Valor c/u ($)</label><input id="docRtCost" type="number" value="${d.rt.costPerVisit}" class="w-full rounded-lg px-2 py-1 text-xs" /></div>
+              <div><label class="tx-muted block">Próx. vence</label><input id="docRtDue" type="date" value="${d.rt.nextDue}" class="w-full rounded-lg px-1-5 py-1 text-xs" /></div>
+              <div><label class="tx-muted block">Estado</label>
+                <select id="docRtStatus" class="w-full rounded-lg px-1-5 py-1 text-xs">
+                  <option value="ok" ${d.rt.status==='ok'?'selected':''}>Al día</option>
+                  <option value="warn" ${d.rt.status==='warn'?'selected':''}>Próximo</option>
+                  <option value="err" ${d.rt.status==='err'?'selected':''}>Vencido</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="tx-card rounded-xl p-2-5 space-y-1-5">
+            <div class="font-bold">Permiso Circulación / Control Taxímetro (Mayo)</div>
+            <div class="grid grid-cols-2 gap-1-5">
+              <div><label class="tx-muted block">Permiso anual ($)</label><input id="docPermCost" type="number" value="${d.permiso.annualCost}" class="w-full rounded-lg px-2 py-1 text-xs" /></div>
+              <div><label class="tx-muted block">Calibración MTT ($)</label><input id="docPermCal" type="number" value="${d.permiso.calibrationCost}" class="w-full rounded-lg px-2 py-1 text-xs" /></div>
+              <div><label class="tx-muted block">Vencimiento</label><input id="docPermDue" type="date" value="${d.permiso.nextDue}" class="w-full rounded-lg px-1-5 py-1 text-xs" /></div>
+              <div><label class="tx-muted block">Estado</label>
+                <select id="docPermStatus" class="w-full rounded-lg px-1-5 py-1 text-xs">
+                  <option value="ok" ${d.permiso.status==='ok'?'selected':''}>Al día</option>
+                  <option value="warn" ${d.permiso.status==='warn'?'selected':''}>Próximo</option>
+                  <option value="err" ${d.permiso.status==='err'?'selected':''}>Vencido</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="tx-card rounded-xl p-2-5 space-y-1-5">
+            <div class="font-bold">SOAP — Seguro Obligatorio (Anual · Mayo)</div>
+            <div class="grid grid-cols-3 gap-1-5">
+              <div><label class="tx-muted block">Monto ($)</label><input id="docSoapCost" type="number" value="${d.soap.annualCost}" class="w-full rounded-lg px-2 py-1 text-xs" /></div>
+              <div><label class="tx-muted block">Vence</label><input id="docSoapDue" type="date" value="${d.soap.nextDue}" class="w-full rounded-lg px-1-5 py-1 text-xs" /></div>
+              <div><label class="tx-muted block">Estado</label>
+                <select id="docSoapStatus" class="w-full rounded-lg px-1-5 py-1 text-xs">
+                  <option value="ok" ${d.soap.status==='ok'?'selected':''}>Al día</option>
+                  <option value="warn" ${d.soap.status==='warn'?'selected':''}>Próximo</option>
+                  <option value="err" ${d.soap.status==='err'?'selected':''}>Vencido</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="tx-card rounded-xl p-2-5 space-y-1-5">
+            <label class="flex items-center justify-between font-bold">
+              <span>Seguro Comercial del Taxi (Opcional)</span>
+              <input id="docInsEnabled" type="checkbox" ${d.commercialIns.enabled ? 'checked' : ''} onchange="toggleCommercialInsField()" />
+            </label>
+            <div id="docInsDetails" class="grid grid-cols-3 gap-1-5 ${d.commercialIns.enabled ? '' : 'hidden'}">
+              <div><label class="tx-muted block">Anual ($)</label><input id="docInsCost" type="number" value="${d.commercialIns.annualCost}" class="w-full rounded-lg px-2 py-1 text-xs" /></div>
+              <div><label class="tx-muted block">Vence</label><input id="docInsDue" type="date" value="${d.commercialIns.nextDue}" class="w-full rounded-lg px-1-5 py-1 text-xs" /></div>
+              <div><label class="tx-muted block">Estado</label>
+                <select id="docInsStatus" class="w-full rounded-lg px-1-5 py-1 text-xs">
+                  <option value="ok" ${d.commercialIns.status==='ok'?'selected':''}>Al día</option>
+                  <option value="warn" ${d.commercialIns.status==='warn'?'selected':''}>Próximo</option>
+                  <option value="err" ${d.commercialIns.status==='err'?'selected':''}>Vencido</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Depreciación, cuota banco y consumo -->
+      <div class="tx-subcard rounded-xl p-2-5 space-y-2">
+        <button type="button" onclick="toggleConfigSection('finance')" class="w-full flex items-center justify-between text-left font-bold">
+          <span>Depreciación, cuota banco y consumo</span>
+          <span id="cfgArrow_finance" class="tx-yellow-text text-xs">${sec.finance ? 'Ocultar' : 'Editar'}</span>
+        </button>
+        <div id="cfgSec_finance" class="space-y-2 pt-1 ${sec.finance ? '' : 'hidden'}">
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="tx-muted block">Valor inicial ($)</label><input id="cfgValInit" type="number" value="${v.initialValue}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+            <div><label class="tx-muted block">Valor reventa ($)</label><input id="cfgValRes" type="number" value="${v.residualValue}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+            <div><label class="tx-muted block">Vida útil (km)</label><input id="cfgLifeKm" type="number" value="${v.usefulLifeKm}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+            <div><label class="tx-muted block">Cuota banco/mes ($)</label><input id="cfgQuota" type="number" value="${v.bankInstallment}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+            <div><label class="tx-muted block">Base / Domicilio (opc.)</label><input id="cfgBase" type="text" value="${state.baseAddress}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+            <div><label class="tx-muted block">% Km en vacío</label><input id="cfgEmptyPct" type="number" value="${state.emptyPct}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+          </div>
+          ${state.engineId === 'ev' ? `
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="tx-muted block">Precio $/kWh</label><input id="cfgKwhPrice" type="number" value="${v.kwhPrice}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+              <div><label class="tx-muted block">Rend. (km/kWh)</label><input id="cfgKmKwh" type="number" step="0.1" value="${v.expectedKmPerKwh}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+            </div>
+          ` : state.engineId === 'phev' ? `
+            <div class="grid grid-cols-3 gap-2">
+              <div><label class="tx-muted block">% Eléctrico</label><input id="cfgEvShare" type="number" value="${v.evSharePct}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+              <div><label class="tx-muted block">$/kWh</label><input id="cfgKwhPrice" type="number" value="${v.kwhPrice}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+              <div><label class="tx-muted block">$/L Bencina</label><input id="cfgFuelPrice" type="number" value="${v.fuelPrice}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+            </div>
+          ` : `
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="tx-muted block">Precio $/L</label><input id="cfgFuelPrice" type="number" value="${v.fuelPrice}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+              <div><label class="tx-muted block">Rend. real (km/L)</label><input id="cfgKmL" type="number" step="0.5" value="${v.actualKmPerL}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+            </div>
+          `}
+        </div>
+      </div>
+
+      <!-- Tarifas oficiales MTT -->
+      <div class="tx-subcard rounded-xl p-2-5 space-y-2">
+        <button type="button" onclick="toggleConfigSection('mtt')" class="w-full flex items-center justify-between text-left font-bold">
+          <span>Tarifas Oficiales MTT (${clp(state.mttTariff.baseDrop)} + ${clp(state.mttTariff.stepAmount)})</span>
+          <span id="cfgArrow_mtt" class="tx-yellow-text text-xs">${sec.mtt ? 'Ocultar' : 'Editar'}</span>
+        </button>
+        <div id="cfgSec_mtt" class="grid grid-cols-2 gap-2 pt-1 ${sec.mtt ? '' : 'hidden'}">
+          <div><label class="tx-muted block">Bajada bandera ($)</label><input id="cfgMttDrop" type="number" value="${state.mttTariff.baseDrop}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+          <div><label class="tx-muted block">Caída 200m / 60s ($)</label><input id="cfgMttStep" type="number" value="${state.mttTariff.stepAmount}" class="w-full rounded-lg px-2 py-1-5 text-xs" /></div>
+        </div>
+      </div>
+
+      <!-- Tarifas TAG Santiago (7 autopistas incl. Nororiente) -->
+      <div class="tx-subcard rounded-xl p-2-5 space-y-1-5">
+        <button type="button" onclick="toggleConfigSection('tag')" class="w-full flex items-center justify-between text-left font-bold">
+          <span>Tarifas TAG Santiago (${state.tagRates.length} autopistas)</span>
+          <span id="cfgArrow_tag" class="tx-yellow-text text-xs">${sec.tag ? 'Ocultar' : 'Editar'}</span>
+        </button>
+        <div id="cfgSec_tag" class="space-y-1-5 pt-1 ${sec.tag ? '' : 'hidden'}">
+          <div class="text-xs tx-muted">Columnas: Fuera Punta (TBFP) · Punta (TBP) · Saturación (TS)</div>
+          ${state.tagRates.map((t, i) => `
+            <div class="grid grid-tag gap-1 items-center text-xs">
+              <span class="truncate">${t.name}</span>
+              <input id="tag_tbfp_${i}" type="number" value="${t.tbfp}" class="rounded px-1 py-1 text-xs text-center" />
+              <input id="tag_tbp_${i}" type="number" value="${t.tbp}" class="rounded px-1 py-1 text-xs text-center" />
+              <input id="tag_ts_${i}" type="number" value="${t.ts}" class="rounded px-1 py-1 text-xs text-center" />
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Datos, Respaldo y Pruebas en casa -->
+      <div class="tx-subcard rounded-xl p-2-5 space-y-2">
+        <button type="button" onclick="toggleConfigSection('data')" class="w-full flex items-center justify-between text-left font-bold">
+          <span>Datos, Respaldo y Pruebas en casa</span>
+          <span id="cfgArrow_data" class="tx-yellow-text text-xs">${sec.data ? 'Ocultar' : 'Abrir'}</span>
+        </button>
+        <div id="cfgSec_data" class="space-y-2 pt-1 ${sec.data ? '' : 'hidden'}">
+          <label class="tx-card rounded-xl p-2-5 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold">Modo prueba en casa</div>
+              <div class="tx-muted">Muestra botones para simular GPS sin mover el auto</div>
+            </div>
+            <input id="cfgDevSim" type="checkbox" ${state.devSimMode ? 'checked' : ''} onchange="toggleDevSimMode(this.checked)" />
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportBackupJSON()" class="tx-btn-neutral py-2 px-2 rounded-xl text-xs font-bold min-h-40">Exportar respaldo (JSON)</button>
+            <button type="button" onclick="triggerImportBackup()" class="tx-btn-neutral py-2 px-2 rounded-xl text-xs font-bold min-h-40">Importar respaldo (JSON)</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="resetToCleanData()" class="tx-badge-warn py-2 px-2 rounded-xl text-xs font-bold min-h-40">Empezar en limpio</button>
+            <button type="button" onclick="restoreDemoData()" class="tx-btn-neutral py-2 px-2 rounded-xl text-xs font-bold min-h-40">Restaurar ejemplo</button>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="saveVehicleConfig()" class="w-full tx-btn-yellow py-2-5 rounded-xl text-xs font-extrabold min-h-44">Guardar y recalcular todo</button>
+    </div>
+  `);
+}
+
+function saveVehicleConfig() {
+  const v = state.vehicle;
+  v.brand = document.getElementById('cfgBrand').value || v.brand;
+  v.model = document.getElementById('cfgModel').value || v.model;
+  v.year = parseInt(document.getElementById('cfgYear').value, 10) || v.year;
+  v.displacement = document.getElementById('cfgDisp').value || v.displacement;
+  v.plate = (document.getElementById('cfgPlate').value || v.plate).toUpperCase();
+  v.odometer = parseInt(document.getElementById('cfgOdo').value, 10) || v.odometer;
+
+  const d = state.documents;
+  d.rt.costPerVisit = parseInt(document.getElementById('docRtCost').value, 10) || 16000;
+  d.rt.nextDue = document.getElementById('docRtDue').value || d.rt.nextDue;
+  d.rt.status = document.getElementById('docRtStatus').value;
+
+  d.permiso.annualCost = parseInt(document.getElementById('docPermCost').value, 10) || 0;
+  d.permiso.calibrationCost = parseInt(document.getElementById('docPermCal').value, 10) || 0;
+  d.permiso.nextDue = document.getElementById('docPermDue').value || d.permiso.nextDue;
+  d.permiso.status = document.getElementById('docPermStatus').value;
+
+  d.soap.annualCost = parseInt(document.getElementById('docSoapCost').value, 10) || 0;
+  d.soap.nextDue = document.getElementById('docSoapDue').value || d.soap.nextDue;
+  d.soap.status = document.getElementById('docSoapStatus').value;
+
+  d.commercialIns.enabled = document.getElementById('docInsEnabled').checked;
+  d.commercialIns.annualCost = parseInt(document.getElementById('docInsCost').value, 10) || 0;
+  d.commercialIns.nextDue = document.getElementById('docInsDue').value || d.commercialIns.nextDue;
+  d.commercialIns.status = document.getElementById('docInsStatus').value;
+
+  v.initialValue = parseInt(document.getElementById('cfgValInit').value, 10) || v.initialValue;
+  v.residualValue = parseInt(document.getElementById('cfgValRes').value, 10) || v.residualValue;
+  v.usefulLifeKm = parseInt(document.getElementById('cfgLifeKm').value, 10) || v.usefulLifeKm;
+  v.bankInstallment = parseInt(document.getElementById('cfgQuota').value, 10) || 0;
+
+  state.baseAddress = document.getElementById('cfgBase').value;
+  state.emptyPct = parseInt(document.getElementById('cfgEmptyPct').value, 10) || 0;
+
+  if (state.engineId === 'ev') {
+    v.kwhPrice = parseInt(document.getElementById('cfgKwhPrice').value, 10) || 195;
+    v.expectedKmPerKwh = parseFloat(document.getElementById('cfgKmKwh').value) || 6.4;
+  } else if (state.engineId === 'phev') {
+    v.evSharePct = parseInt(document.getElementById('cfgEvShare').value, 10) || 60;
+    v.kwhPrice = parseInt(document.getElementById('cfgKwhPrice').value, 10) || 195;
+    v.fuelPrice = parseInt(document.getElementById('cfgFuelPrice').value, 10) || 1320;
+  } else {
+    v.fuelPrice = parseInt(document.getElementById('cfgFuelPrice').value, 10) || 1320;
+    v.actualKmPerL = parseFloat(document.getElementById('cfgKmL').value) || v.expectedKmPerL;
+  }
+
+  state.mttTariff.baseDrop = parseInt(document.getElementById('cfgMttDrop').value, 10) || 500;
+  state.mttTariff.stepAmount = parseInt(document.getElementById('cfgMttStep').value, 10) || 220;
+
+  state.tagRates.forEach((t, i) => {
+    t.tbfp = parseInt(document.getElementById('tag_tbfp_' + i).value, 10) || t.tbfp;
+    t.tbp = parseInt(document.getElementById('tag_tbp_' + i).value, 10) || t.tbp;
+    t.ts = parseInt(document.getElementById('tag_ts_' + i).value, 10) || t.ts;
+  });
+
+  saveState();
+  closeModal();
+  renderAll();
+  showToast('Ficha, papeles y costos recalculados');
+}
+
+function exportCSV() {
+  const m = getFullCostModel();
+  const rows = [
+    ['Fecha/Hora', 'Tipo', 'Detalle', 'Monto CLP'],
+    ...state.activities.map(a => [a.time, a.kind, `"${a.title} - ${a.detail}"`, a.isIncome ? a.amount : -a.amount]),
+    [],
+    ['Costo real / km', Math.round(m.realCostPerKm)],
+    ['Punto equilibrio / km', Math.round(m.breakEvenPerKm)],
+    ['Tarifa rentable / km', Math.round(m.profitablePerKm)]
+  ];
+  const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'taxi_control_resumen.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  showToast('CSV exportado');
+}
+
+// ============================================================
+// 15. INICIALIZACIÓN, RELOJ, WAKE LOCK Y SERVICE WORKER
+// ============================================================
+let tickCount = 0;
+setInterval(() => {
+  tickCount += 1;
+  const clk = document.getElementById('phoneClock');
+  if (clk) clk.textContent = formatClock(new Date());
+
+  if (state.shift.active) {
+    state.shift.totalSeconds += 1;
+    if (state.shift.isRolling) state.shift.rollingSeconds += 1;
+  }
+  if (state.taximeter.running) {
+    state.taximeter.elapsedSeconds += 1;
+    if (state.taximeter.waiting) {
+      state.taximeter.waitSeconds += 1;
+    } else if (state.devSimMode && gpsRuntime.status !== 'watching') {
+      // En modo prueba en casa sin GPS real, simula avance urbano suave
+      state.taximeter.meters += 11;
+    }
+    const overlay = document.getElementById('modalOverlay');
+    const titleEl = document.getElementById('modalTitle');
+    if (overlay && !overlay.classList.contains('hidden') && titleEl && titleEl.textContent.includes('Taxímetro')) {
+      document.getElementById('modalBody').innerHTML = renderTaximeterBody();
+    }
+  }
+  if ((state.shift.active || state.taximeter.running) && tickCount % 10 === 0) {
+    saveState();
+  }
+  updateLiveDomCounters();
+}, 1000);
+
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && (state.shift.active || state.taximeter.running)) {
+      requestWakeLock();
+    }
+  });
+}
+
+// Arranque
+loadState();
+if (typeof window !== 'undefined' && window.isSecureContext === false) {
+  gpsRuntime.status = 'insecure';
+  gpsRuntime.errorMsg = 'GPS requiere HTTPS';
+} else if (state.shift.active || state.taximeter.running) {
+  startRealGps();
+  requestWakeLock();
+}
+renderAll();
+
+// Registro de Service Worker offline (solo HTTPS o localhost)
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined') {
+  if (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+</script>
+</body>
+</html>
